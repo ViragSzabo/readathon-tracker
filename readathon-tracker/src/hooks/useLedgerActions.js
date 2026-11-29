@@ -1,0 +1,532 @@
+import { useState, useEffect, useMemo } from 'react';
+import { createInitialState } from '../romanceopoly/state/Initial';
+import { SPINE_PALETTE } from '../romanceopoly/state/palette';
+import { buildRomanceopolyBoard } from '../utils/buildRomanceopolyBoard';
+import {
+  calculateOyayStats,
+  calculateRomanceopolyStats,
+  buildBookAssignmentsMap
+} from '../utils/ledgerMetrics';
+
+const STORAGE_KEY = 'travelers_reading_ledger_v1';
+
+const getListKey = (section) =>
+  section === 'core'
+    ? 'coreQuests'
+    : section === 'companion'
+    ? 'companionQuests'
+    : 'bonusQuests';
+
+function applyRomanceopolyAssignment(romanceopoly, target, bookId) {
+  const { type, spaceIndex, groupId, promptId } = target;
+
+  if (type === 'board' && typeof spaceIndex === 'number') {
+    return {
+      ...romanceopoly,
+      spaceData: {
+        ...romanceopoly.spaceData,
+        [spaceIndex]: {
+          ...(romanceopoly.spaceData[spaceIndex] || {}),
+          bookId
+        }
+      }
+    };
+  }
+
+  if (type === 'club') {
+    return {
+      ...romanceopoly,
+      clubs: romanceopoly.clubs.map((c) =>
+        c.id === groupId
+          ? {
+              ...c,
+              prompts: c.prompts.map((p) => (p.id === promptId ? { ...p, bookId } : p))
+            }
+          : c
+      )
+    };
+  }
+
+  if (type === 'event') {
+    return {
+      ...romanceopoly,
+      events: romanceopoly.events.map((e) =>
+        e.id === groupId
+          ? {
+              ...e,
+              prompts: e.prompts.map((p) => (p.id === promptId ? { ...p, bookId } : p))
+            }
+          : e
+      )
+    };
+  }
+
+  if (type === 'monthly') {
+    return {
+      ...romanceopoly,
+      monthlyStudy: romanceopoly.monthlyStudy.map((m) =>
+        m.id === promptId ? { ...m, bookId } : m
+      )
+    };
+  }
+
+  return romanceopoly;
+}
+
+export function useLedgerActions({ showToast, triggerCelebration }) {
+  const [ledger, setLedger] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.books && parsed.oyay && parsed.romanceopoly) {
+          return parsed;
+        }
+      }
+    } catch (err) {
+      console.warn('Could not load saved ledger, starting fresh:', err);
+    }
+    return createInitialState();
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+    } catch (err) {
+      console.warn('Failed to persist ledger:', err);
+    }
+  }, [ledger]);
+
+  const oyayStats = useMemo(() => calculateOyayStats(ledger), [ledger]);
+  const romanceopolySpaces = useMemo(
+    () => buildRomanceopolyBoard(ledger.romanceopoly),
+    [ledger.romanceopoly]
+  );
+  const romanceopolyStats = useMemo(
+    () => calculateRomanceopolyStats(romanceopolySpaces, ledger),
+    [romanceopolySpaces, ledger]
+  );
+  const bookAssignmentsMap = useMemo(
+    () => buildBookAssignmentsMap(ledger, romanceopolySpaces),
+    [ledger, romanceopolySpaces]
+  );
+
+  const toggleBookStatus = (bookId) => {
+    const book = ledger.books[bookId];
+    if (!book) return;
+    const order = ['completed', 'reading', 'planned'];
+    const nextStatus = order[(order.indexOf(book.status) + 1) % order.length];
+
+    setLedger((prev) => ({
+      ...prev,
+      books: {
+        ...prev.books,
+        [bookId]: { ...book, status: nextStatus }
+      }
+    }));
+
+    if (nextStatus === 'completed') {
+      triggerCelebration();
+      showToast(`Marked "${book.title}" as Completed!`, 'emerald');
+    } else {
+      showToast(
+        `Updated "${book.title}" to ${nextStatus === 'reading' ? 'Currently Reading' : 'Planned TBR'}.`,
+        'gold'
+      );
+    }
+  };
+
+  const setOyayQuestBook = (volumeId, chapterId, section, questId, bookId) => {
+    const listKey = getListKey(section);
+    setLedger((prev) => ({
+      ...prev,
+      oyay: {
+        ...prev.oyay,
+        volumes: prev.oyay.volumes.map((vol) =>
+          vol.id !== volumeId
+            ? vol
+            : {
+                ...vol,
+                chapters: vol.chapters.map((ch) =>
+                  ch.id !== chapterId
+                    ? ch
+                    : {
+                        ...ch,
+                        [listKey]: (ch[listKey] || []).map((q) =>
+                          q.id === questId ? { ...q, bookId } : q
+                        )
+                      }
+                )
+              }
+        )
+      }
+    }));
+
+    if (bookId && ledger.books[bookId]?.status === 'completed') {
+      triggerCelebration();
+    }
+  };
+
+  const moveOrSwapOyayBooks = (source, target) => {
+    if (
+      source.volumeId === target.volumeId &&
+      source.chapterId === target.chapterId &&
+      source.section === target.section &&
+      source.questId === target.questId
+    ) {
+      return;
+    }
+
+    let sourceBookId = null;
+    let targetBookId = null;
+
+    ledger.oyay.volumes.forEach((vol) => {
+      vol.chapters.forEach((ch) => {
+        if (vol.id === source.volumeId && ch.id === source.chapterId) {
+          const found = (ch[getListKey(source.section)] || []).find((q) => q.id === source.questId);
+          if (found) sourceBookId = found.bookId;
+        }
+        if (vol.id === target.volumeId && ch.id === target.chapterId) {
+          const found = (ch[getListKey(target.section)] || []).find((q) => q.id === target.questId);
+          if (found) targetBookId = found.bookId;
+        }
+      });
+    });
+
+    if (!sourceBookId) return;
+
+    setLedger((prev) => ({
+      ...prev,
+      oyay: {
+        ...prev.oyay,
+        volumes: prev.oyay.volumes.map((vol) => ({
+          ...vol,
+          chapters: vol.chapters.map((ch) => {
+            const updateList = (list, sec) =>
+              (list || []).map((q) => {
+                if (
+                  vol.id === source.volumeId &&
+                  ch.id === source.chapterId &&
+                  sec === source.section &&
+                  q.id === source.questId
+                ) {
+                  return { ...q, bookId: targetBookId || null };
+                }
+                if (
+                  vol.id === target.volumeId &&
+                  ch.id === target.chapterId &&
+                  sec === target.section &&
+                  q.id === target.questId
+                ) {
+                  return { ...q, bookId: sourceBookId };
+                }
+                return q;
+              });
+
+            return {
+              ...ch,
+              coreQuests: updateList(ch.coreQuests, 'core'),
+              companionQuests: updateList(ch.companionQuests, 'companion'),
+              bonusQuests: updateList(ch.bonusQuests, 'bonus')
+            };
+          })
+        }))
+      }
+    }));
+
+    const sourceTitle = ledger.books[sourceBookId]?.title || 'Book';
+    if (targetBookId) {
+      const targetTitle = ledger.books[targetBookId]?.title || 'Book';
+      showToast(`Swapped "${sourceTitle}" ↔ "${targetTitle}"`, 'emerald');
+    } else {
+      showToast(`Moved "${sourceTitle}" to new quest slot!`, 'emerald');
+    }
+    triggerCelebration();
+  };
+
+  const updateOyayQuestMeta = (volumeId, chapterId, section, questId, patch) => {
+    const listKey = getListKey(section);
+    setLedger((prev) => ({
+      ...prev,
+      oyay: {
+        ...prev.oyay,
+        volumes: prev.oyay.volumes.map((vol) =>
+          vol.id !== volumeId
+            ? vol
+            : {
+                ...vol,
+                chapters: vol.chapters.map((ch) =>
+                  ch.id !== chapterId
+                    ? ch
+                    : {
+                        ...ch,
+                        [listKey]: (ch[listKey] || []).map((q) =>
+                          q.id === questId ? { ...q, ...patch } : q
+                        )
+                      }
+                )
+              }
+        )
+      }
+    }));
+  };
+
+  const assignRomanceopolySlot = (target, bookId) => {
+    setLedger((prev) => ({
+      ...prev,
+      romanceopoly: applyRomanceopolyAssignment(prev.romanceopoly, target, bookId)
+    }));
+    if (ledger.books[bookId]?.status === 'completed') triggerCelebration();
+    showToast(`Assigned "${ledger.books[bookId]?.title}" to Romanceopoly 2027!`, 'emerald');
+  };
+
+  const handleSaveBook = (bookPayload, targetLinks) => {
+    const id = bookPayload.id || `bk-${Date.now()}`;
+    const savedBook = {
+      ...bookPayload,
+      id,
+      color:
+        bookPayload.color ||
+        SPINE_PALETTE[Object.keys(ledger.books).length % SPINE_PALETTE.length]
+    };
+
+    setLedger((prev) => {
+      let nextState = {
+        ...prev,
+        books: { ...prev.books, [id]: savedBook }
+      };
+
+      if (targetLinks?.oyay) {
+        const { volumeId, chapterId, section, questId } = targetLinks.oyay;
+        const listKey = getListKey(section);
+        nextState = {
+          ...nextState,
+          oyay: {
+            ...nextState.oyay,
+            volumes: nextState.oyay.volumes.map((vol) =>
+              vol.id !== volumeId
+                ? vol
+                : {
+                    ...vol,
+                    chapters: vol.chapters.map((ch) =>
+                      ch.id !== chapterId
+                        ? ch
+                        : {
+                            ...ch,
+                            [listKey]: (ch[listKey] || []).map((q) =>
+                              q.id === questId ? { ...q, bookId: id } : q
+                            )
+                          }
+                    )
+                  }
+            )
+          }
+        };
+      }
+
+      if (targetLinks?.romanceopoly) {
+        nextState = {
+          ...nextState,
+          romanceopoly: applyRomanceopolyAssignment(
+            nextState.romanceopoly,
+            targetLinks.romanceopoly,
+            id
+          )
+        };
+      }
+
+      return nextState;
+    });
+
+    if (savedBook.status === 'completed') triggerCelebration();
+    showToast(`Saved "${savedBook.title}" to your Ledger!`, 'emerald');
+  };
+
+  const handleDeleteBook = (bookId) => {
+    const title = ledger.books[bookId]?.title || 'Book';
+    setLedger((prev) => {
+      const nextBooks = { ...prev.books };
+      delete nextBooks[bookId];
+
+      const nextSpaceData = {};
+      Object.entries(prev.romanceopoly.spaceData).forEach(([k, v]) => {
+        nextSpaceData[k] = v.bookId === bookId ? { ...v, bookId: null } : v;
+      });
+
+      return {
+        ...prev,
+        books: nextBooks,
+        oyay: {
+          ...prev.oyay,
+          volumes: prev.oyay.volumes.map((vol) => ({
+            ...vol,
+            chapters: vol.chapters.map((ch) => ({
+              ...ch,
+              coreQuests: ch.coreQuests.map((q) => (q.bookId === bookId ? { ...q, bookId: null } : q)),
+              companionQuests: ch.companionQuests.map((q) =>
+                q.bookId === bookId ? { ...q, bookId: null } : q
+              ),
+              bonusQuests: (ch.bonusQuests || []).map((q) =>
+                q.bookId === bookId ? { ...q, bookId: null } : q
+              )
+            }))
+          }))
+        },
+        romanceopoly: {
+          ...prev.romanceopoly,
+          spaceData: nextSpaceData,
+          clubs: prev.romanceopoly.clubs.map((c) => ({
+            ...c,
+            prompts: c.prompts.map((p) => (p.bookId === bookId ? { ...p, bookId: null } : p))
+          })),
+          events: prev.romanceopoly.events.map((e) => ({
+            ...e,
+            prompts: e.prompts.map((p) => (p.bookId === bookId ? { ...p, bookId: null } : p))
+          })),
+          monthlyStudy: prev.romanceopoly.monthlyStudy.map((m) =>
+            m.bookId === bookId ? { ...m, bookId: null } : m
+          )
+        }
+      };
+    });
+    showToast(`Removed "${title}" from the Ledger.`, 'gold');
+  };
+
+  const addCustomQuest = (volumeId, chapterId, { prompt, rewardType, rewardAmount }) => {
+    const newQuest = {
+      id: `custom-${Date.now()}`,
+      prompt,
+      ...(rewardType === 'points'
+        ? { points: Number(rewardAmount) || 5 }
+        : { tokens: Number(rewardAmount) || 3 }),
+      bookId: null
+    };
+    const listKey = rewardType === 'points' ? 'coreQuests' : 'companionQuests';
+
+    setLedger((prev) => ({
+      ...prev,
+      oyay: {
+        ...prev.oyay,
+        volumes: prev.oyay.volumes.map((v) =>
+          v.id !== volumeId
+            ? v
+            : {
+                ...v,
+                chapters: v.chapters.map((c) =>
+                  c.id !== chapterId ? c : { ...c, [listKey]: [...c[listKey], newQuest] }
+                )
+              }
+        )
+      }
+    }));
+    showToast('Added custom quest to chapter!', 'emerald');
+  };
+
+  const addVolume2Chapter = ({ title, season, icon }) => {
+    setLedger((prev) => ({
+      ...prev,
+      oyay: {
+        ...prev.oyay,
+        volumes: prev.oyay.volumes.map((v) => {
+          if (v.id !== 'vol-2') return v;
+          const nextNum = v.chapters.length + 1;
+          return {
+            ...v,
+            chapters: [
+              ...v.chapters,
+              {
+                id: `vol2-ch${nextNum}-${Date.now()}`,
+                number: nextNum,
+                title: title || `Chapter ${nextNum}: Uncharted Realm`,
+                season: season || 'Volume 2',
+                icon: icon || '✨',
+                accent: '#1E3A2F',
+                coreQuests: [
+                  {
+                    id: `v2-c${nextNum}-q1-${Date.now()}`,
+                    prompt: 'A book that sweeps you into a new adventure.',
+                    points: 5,
+                    bookId: null
+                  }
+                ],
+                companionQuests: [
+                  {
+                    id: `v2-c${nextNum}-comp1-${Date.now()}`,
+                    prompt: 'A companion read shared with the guild.',
+                    tokens: 3,
+                    bookId: null
+                  }
+                ],
+                bonusTitle: 'Side Chronicles',
+                bonusQuests: []
+              }
+            ]
+          };
+        })
+      }
+    }));
+    showToast('Created new Chapter in Volume 2!', 'emerald');
+  };
+
+  const handleExportJson = () => {
+    const dataStr = JSON.stringify(ledger, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `travelers-reading-ledger-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Exported your Reading Ledger backup (.json)!', 'emerald');
+  };
+
+  const handleImportJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (parsed && parsed.books && parsed.oyay && parsed.romanceopoly) {
+          setLedger(parsed);
+          triggerCelebration();
+          showToast('Successfully imported your Reading Ledger!', 'emerald');
+        } else {
+          showToast('Invalid ledger JSON file format.', 'rose');
+        }
+      } catch {
+        showToast('Could not parse the selected JSON file.', 'rose');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleConfirmReset = () => {
+    const fresh = createInitialState();
+    setLedger(fresh);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    showToast('Reset Ledger to your pre-populated Volume 1 state.', 'gold');
+  };
+
+  return {
+    ledger,
+    setLedger,
+    oyayStats,
+    romanceopolySpaces,
+    romanceopolyStats,
+    bookAssignmentsMap,
+    toggleBookStatus,
+    setOyayQuestBook,
+    moveOrSwapOyayBooks,
+    updateOyayQuestMeta,
+    assignRomanceopolySlot,
+    handleSaveBook,
+    handleDeleteBook,
+    addCustomQuest,
+    addVolume2Chapter,
+    handleExportJson,
+    handleImportJson,
+    handleConfirmReset
+  };
+}
