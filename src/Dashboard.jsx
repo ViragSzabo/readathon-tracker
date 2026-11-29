@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
-import ConfettiBurst from './components/ConfettiBurst';
+import ConfettiBurst from './components/common/ConfettiBurst';
 import DashboardHeader from './components/layout/DashboardHeader';
 import FateDiceModal from './components/modals/FateDiceModal';
 import BookEditorModal from './components/modals/BookEditorModal';
@@ -20,6 +20,8 @@ import ReadYourBookshelfSection from './components/sections/ReadYourBookshelfSec
 import JourneyThroughTimeSection from './components/sections/JourneyThroughTimeSection';
 import { useStorybookTheme } from './hooks/useStorybookTheme';
 import { useLedgerActions } from './hooks/useLedgerActions';
+import DashboardFooter from './components/layout/DashboardFooter';
+import { calculateLanguageAndPageStats } from './utils/languagePageMetrics';
 
 export default function Dashboard() {
   useStorybookTheme();
@@ -72,6 +74,9 @@ export default function Dashboard() {
     handleConfirmReset
   } = useLedgerActions({ showToast, triggerCelebration });
 
+  // AFTER ledger is returned from useLedgerActions!
+  const langStats = calculateLanguageAndPageStats(ledger);
+
   // Navigation & Section UI State (defaults to 'home' Overview!)
   const [activeTab, setActiveTab] = useState('home');
   const [activeVolumeId, setActiveVolumeId] = useState('vol-1');
@@ -93,6 +98,9 @@ export default function Dashboard() {
   const [shelfFilter, setShelfFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Languages State
+  const [initialShelfLanguage, setInitialShelfLanguage] = useState('all');
 
   // Drag & Drop State
   const [dragSource, setDragSource] = useState(null);
@@ -145,7 +153,10 @@ export default function Dashboard() {
 
       <DashboardHeader
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={(tabId) => {
+          setInitialShelfLanguage('all');
+          setActiveTab(tabId);
+        }}
         oyayStats={oyayStats}
         romanceopolyStats={romanceopolyStats}
         probablyReadingStats={probablyReadingStats}
@@ -180,6 +191,10 @@ export default function Dashboard() {
           onOpenDice={() =>
             setDiceModal({ open: true, sides: 6, context: 'general', targetQuest: null })
           }
+          onOpenLanguage={(language) => {
+            setInitialShelfLanguage(language);
+            setActiveTab('bookshelf');
+          }}
         />
       )}
 
@@ -259,7 +274,8 @@ export default function Dashboard() {
             statusFilter,
             toggleBookStatus,
             onUpdateShelfOutcome: updateBookShelfOutcome,
-            onOpenMatchEverywhere: (bookId) => setMatchModal({ open: true, bookId })
+            onOpenMatchEverywhere: (bookId) => setMatchModal({ open: true, bookId }),
+            initialLanguageFilter: {initialShelfLanguage}          
           }}
         />
       )}
@@ -437,6 +453,12 @@ export default function Dashboard() {
           }}
         />
       )}
+
+      <DashboardFooter
+        totalBooks={Object.keys(ledger.books).length}
+        totalPagesRead={langStats.totalPagesRead}
+        onExportJson={handleExportJson}
+      />
     </div>
   );
 }

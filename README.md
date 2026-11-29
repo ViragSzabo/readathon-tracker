@@ -1,43 +1,68 @@
 # 🏰 The Traveler's Reading Ledger
-An interactive, storybook-inspired reading challenge dashboard built with React and Tailwind CSS. Designed to track year-long, multi-track readathons in one cohesive workspace—combining fantasy quest logs (**Once Upon A Year**) with tabletop campus board progression (**Romanceopoly 2027**) and a unified Double-Dip Bookshelf.
 
-🔗 Live Demo: [...]
+An interactive, storybook-inspired reading challenge dashboard built with **React**, **Vite**, and **Tailwind CSS**. Designed to help readers shop their existing bookshelves and track **six year-long readathons** in one cohesive workspace—complete with separate Character Sheets, an interactive Realm Map, and cross-challenge Double-Dipping.
+
+🔗 **Live Demo:** *(Add your Vercel or GitHub Pages URL here)*
+
+---
 
 ## ✨ Key Features
-### 🏰 Once Upon A Year (OYAY) — Quest Chronicle
-- **Traveler Profile & Guild Roles:** Track your annual book goal alongside interactive lore badges (Herald's Call, Spurriers, and Village Readers).
-- **Multi-Volume Chapter Tracking:** Organize Core Quests (Realm Points), Companion Quests (Guild Tokens), and collapsible seasonal side stories across Volume 1 and Volume 2.
-- **Drag-and-Drop Book Swapping:** Drag any assigned book card onto another quest slot—or use the Move / Swap modal—to reorganize your reads while automatically recalculating points and tokens.
-- **Custom Quest & Point Builder:** Adjust point/token weights inline or add custom prompts and chapters as your reading year evolves.
 
-### 🎓 Romanceopoly 2027 — Academic Board & Extracurriculars
-- **Interactive 20-Space Campus Board:** Roll the animated board dice to advance your customizable pawn around the track, edit prompts inline, and toggle between Board Track and Syllabus Checklist views.
-- **Dynamic Major & Minor Faculties:** Choose from five academic departments (Dark Psychology, Fantasy Theory, Historical Studies, Romantic Arts, and Paranormal Studies) to automatically populate your degree requirements.
-- **Clubs, Seasonal Leagues & Seals:** Track Campus Clubs, Seasonal Sports Events, and Jan–Dec 2027 Study Sessions to unlock 9 scholarly achievement seals (Romanceopoly Degree, Dean's List, Valedictorian, and more).
+### 🧭 Command Center Overview & Interactive Realm Map
+- **Cartography of the Reading Realms:** Clickable parchment world map linking all six readathons with live completion badges and active character avatars.
+- **Languages & Pages Read Tracker:** Automatically tracks total pages read and per-language breakdowns (Hungarian, English, French, Italian, Dutch, Korean, Japanese, and more) from your book tags.
+- **Shelf Declutter Summary:** Sort physical books into **Keep Forever**, **Gift / Donate**, **Sell / Trade**, or **Library / Digital** as you finish them.
 
-### 📚 Master Bookshelf & Double-Dip Registry
-- **Unified Library & TBR Pool:** Search and filter every book by status (Completed, Currently Reading, Planned TBR), realm, or unassigned shelf items.
-- **Cross-Readathon Double-Dipping:** Assign a single book to fulfill prompts in both OYAY and Romanceopoly 2027 simultaneously with automatic ✨ Double-Dip badges.
+### 🎭 Separate Character Sheets (6 Custom Dossiers)
+- Maintain a distinct character, portrait emblem, specialty, and backstory for each readathon while tracking live Realm Points, Guild Tokens, Gold Stars, Collectible Trinkets, and Academic Seals.
 
-### 🎲 Fate Dice & Local-First Backups
-- **Oracle & Fate Dice Roller:** Roll an animated D6 (for page-count challenges or board movement) or D20 (to randomly select an open prompt from either readathon).
-- **Zero-Backend Persistence:** All progress saves automatically to localStorage, complete with one-click .json export and import for portable backups.
+### 📚 The 6 Tracked Readathons
+1. **Once Upon A Year (OYAY — Volumes 1 & 2):** Guild roles (*Herald's Call, Spurriers, Village Readers*), Core Quests (Points), Companion Quests (Tokens), drag-and-drop book swapping, and inline D6 page rolls.
+2. **Romanceopoly 2027:** Interactive 20-space campus board with animated dice pawn movement, dynamic Major & Minor departments, Campus Clubs, Seasonal Events, and 9 unlockable scholarly seals.
+3. **Probably Reading Challenge:** 16 chapters (70 prompts), Gold Star cards, a visual **16-item Collectible Trinket Tin**, and automatic **Book Pass** accounting.
+4. **A Cosy Whimsathon 2027:** Monthly branching storyline (`Choice A` vs. `Choice B`) to restore the abandoned Whimsimere bookshop alongside town characters.
+5. **2027 Read Your Bookshelf (*The Grammar Games*):** 12 title-only grammar prompts with a built-in **Smart Shelf Matcher** that scans your existing book titles for matches.
+6. **2027 Journey Through Time:** 12 monthly *"This or That"* historical era duels.
+
+### ✨ Master Bookshelf & "Match Book Everywhere"
+- **Cross-Challenge Double-Dipping:** Open **Match Book Everywhere** on any book to check off prompts across all six readathons from a single searchable checklist.
+- **Local-First Persistence:** Auto-saves to `localStorage` with one-click `.json` export and import backups.
+
+---
+
+## 🗂️ Project Structure
+
+```text
+src/
+├── components/
+│   ├── layout/          # DashboardHeader, DashboardFooter
+│   ├── modals/          # BookEditorModal, MatchBookEverywhereModal, FateDiceModal, QuestSlotModal
+│   ├── overview/        # RealmWorldMap
+│   └── sections/        # HomeOverviewSection, CharacterRosterSection, BookshelfSection & 6 Challenge tabs
+├── data/                # Character defaults & challenge prompt datasets
+├── hooks/               # useLedgerActions (state & persistence), useStorybookTheme
+├── utils/               # Board builder, score/trinket calculators & language/page analytics
+└── Dashboard.jsx        # Top-level view orchestrator
+```
+
+---
 
 ## 🚀 Getting Started Locally
-1. Create a new Vite + React project:
-`npm create vite@latest travelers-reading-ledger -- --template react
-cd travelers-reading-ledger`
 
-2. Install dependencies (lucide-react and Tailwind CSS):
-`npm install lucide-react
-npm install -D tailwindcss @tailwindcss/vite`
+1. **Clone the repository and install dependencies:**
+   ```bash
+   git clone [https://github.com/ViragSzabo/readathon-tracker.git](https://github.com/ViragSzabo/readathon-tracker.git)
+   cd readathon-tracker
+   npm install
+   ```
 
-3. Add the dashboard component:
-- Copy TheTravelersReadingLedger.jsx into src/App.jsx.
-- Ensure Tailwind is imported in src/index.css (@import "tailwindcss";).
+2. **Start the development server:**
+   ```bash
+   npm run dev
+   ```
 
-4. Start the development server:
-`npm run dev`
+---
 
 ## 📄 License
-Distributed under the MIT License. Feel free to fork, customize the prompts, and adapt the ledger for your own reading challenges!
+
+Distributed under the **MIT License**. Feel free to fork, customize the prompts, and adapt the ledger for your own reading challenges!

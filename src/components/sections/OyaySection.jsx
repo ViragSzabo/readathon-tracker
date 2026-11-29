@@ -1,5 +1,5 @@
 import { Castle, Check, Edit3, Info, X, Plus, GripVertical, Scroll, Award, Sparkles, ChevronDown, ChevronRight, CheckCircle2, Clock } from 'lucide-react';
-import OyayQuestCard from '../OyayQuestCard';
+import OyayQuestCard from '../cards/OyayQuestCard';
 
 export default function OyaySection({
   activeRoleTooltip,

@@ -1,3 +1,4 @@
+import { useState, useMemo } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -11,6 +12,10 @@ import {
   Trash2
 } from 'lucide-react';
 import { SHELF_OUTCOME_OPTIONS } from '../../data/characterDefaults';
+import {
+  detectBookLanguage,
+  calculateLanguageAndPageStats
+} from '../../utils/languagePageMetrics';
 
 export default function BookshelfSection({
   ledger,
@@ -29,6 +34,11 @@ export default function BookshelfSection({
   handleDeleteBook
 }) {
   const allBooks = Object.values(ledger.books);
+const [languageFilter, setLanguageFilter] = useState(initialLanguageFilter);
+useEffect(() => {
+  setLanguageFilter(initialLanguageFilter || 'all');
+}, [initialLanguageFilter]);
+const langStats = useMemo(() => calculateLanguageAndPageStats(ledger), [ledger]);
 
   const filtered = allBooks.filter((bk) => {
     const assignments = bookAssignmentsMap[bk.id] || [];
@@ -45,8 +55,12 @@ export default function BookshelfSection({
     if (shelfFilter === 'party' && !hasParty) return false;
     if (shelfFilter === 'doubledip' && assignments.length < 2) return false;
     if (shelfFilter === 'unassigned' && assignments.length > 0) return false;
+    if (shelfFilter === 'rehome' && !['gift', 'sell'].includes(bk.shelfOutcome)) return false;
 
     if (statusFilter !== 'all' && bk.status !== statusFilter) return false;
+    if (languageFilter !== 'all' && detectBookLanguage(bk).language !== languageFilter) {
+      return false;
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -57,6 +71,7 @@ export default function BookshelfSection({
         (bk.notes || '').toLowerCase().includes(q);
       if (!match) return false;
     }
+
     return true;
   });
 
@@ -100,7 +115,8 @@ export default function BookshelfSection({
               { id: 'oyay', label: '🏰 OYAY' },
               { id: 'romanceopoly', label: '🎓 Romanceopoly' },
               { id: 'party', label: '🎉 2027 Party' },
-              { id: 'unassigned', label: '🧺 Unassigned TBR' }
+              { id: 'unassigned', label: '🧺 Unassigned TBR' },
+              { id: 'rehome', label: '📦 Ready to Rehome' }
             ].map((f) => (
               <button
                 key={f.id}
@@ -117,6 +133,19 @@ export default function BookshelfSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={languageFilter}
+              onChange={(e) => setLanguageFilter(e.target.value)}
+              className="rounded-xl border border-[#E6DCCB] bg-[#FAF6F0] px-3 py-1.5 text-xs font-semibold text-[#2A211C]"
+            >
+              <option value="all">All Languages</option>
+              {langStats.languages.map((item) => (
+                <option key={item.language} value={item.language}>
+                  {item.flag} {item.language} ({item.totalBooks})
+                </option>
+              ))}
+            </select>
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}

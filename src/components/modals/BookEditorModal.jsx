@@ -16,6 +16,7 @@ export default function BookEditorModal({ book, presetTarget, oyayVolumes, roman
   const [tag, setTag] = useState(book?.tag || '');
   const [color, setColor] = useState(book?.color || SPINE_PALETTE[0]);
   const [notes, setNotes] = useState(book?.notes || '');
+  const [language, setLanguage] = useState(book?.language || '');
 
   // Optional direct slot selectors (allows double-dipping!)
   const [selectedOyayKey, setSelectedOyayKey] = useState(
@@ -79,7 +80,8 @@ export default function BookEditorModal({ book, presetTarget, oyayVolumes, roman
         rating: Number(rating) || 0,
         tag: tag.trim(),
         color,
-        notes: notes.trim()
+        notes: notes.trim(),
+        language: language.trim()
       },
       targetLinks
     );
@@ -153,7 +155,7 @@ export default function BookEditorModal({ book, presetTarget, oyayVolumes, roman
             <input
               value={tag}
               onChange={(e) => setTag(e.target.value)}
-              placeholder="e.g., Hungarian, Manga, Fantasy"
+              placeholder="🇭🇺 Hungarian, 🇬🇧 English, 🇳🇱 Dutch, 🇫🇷 French, 🇮🇹 Italian, 🇩🇪 German, 🇰🇷 Korean, 🇯🇵 Japanese"
               className="mt-1 w-full rounded-xl border border-[#E6DCCB] bg-[#FAF6F0] px-3 py-2 text-xs"
             />
           </div>

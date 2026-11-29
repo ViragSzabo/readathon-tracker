@@ -21,6 +21,8 @@ import {
   Users
 } from 'lucide-react';
 import { SHELF_OUTCOME_OPTIONS } from '../../data/characterDefaults';
+import RealWorldMap from '../overview/RealWorldMap';
+import { calculateLanguageAndPageStats } from '../../utils/languagePageMetrics';
 
 export default function HomeOverviewSection({
   ledger,
@@ -32,6 +34,7 @@ export default function HomeOverviewSection({
   journeyThroughTimeStats,
   bookAssignmentsMap,
   onNavigateTab,
+  onOpenLanguage,
   onToggleBookStatus,
   onOpenAddBook,
   onOpenMatchEverywhere,
@@ -39,6 +42,7 @@ export default function HomeOverviewSection({
 }) {
   const allBooks = useMemo(() => Object.values(ledger.books || {}), [ledger.books]);
   const characters = ledger.characters || {};
+  const langStats = useMemo(() => calculateLanguageAndPageStats(ledger), [ledger]);
 
   // Library & Shelf Declutter Summary
   const librarySummary = useMemo(() => {
@@ -305,6 +309,104 @@ export default function HomeOverviewSection({
           </div>
         </div>
       </section>
+
+      {/* Languages & Pages Read Breakdown */}
+      <section className="storybook-card rounded-2xl p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#1E3A2F]">
+              🌍 Languages &amp; Pages Read
+            </h3>
+            <p className="text-xs text-[#6B5B50]">
+              <strong className="text-[#1E3A2F]">
+                {langStats.totalPagesRead.toLocaleString()}
+              </strong>{' '}
+              pages completed ({langStats.totalPagesLogged.toLocaleString()} total pages on shelf) • Click any language to filter your bookshelf
+            </p>
+          </div>
+
+          {langStats.languages.some((l) => l.language === 'Unspecified / Other') && (
+            <button
+              type="button"
+              onClick={() => onOpenLanguage('Unspecified / Other')}
+              className="rounded-lg border border-[#E6DCCB] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-[#7C5229] hover:border-[#C59B27]"
+            >
+              Tag untagged books →
+            </button>
+          )}
+        </div>
+
+        {/* Stacked Visual Page Proportion Bar */}
+        {langStats.totalPagesRead > 0 && (
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#E6DCCB]">
+            {langStats.languages
+              .filter((item) => item.pagesRead > 0)
+              .map((item, idx) => {
+                const barColors = [
+                  '#1E3A2F',
+                  '#8B3A4A',
+                  '#2B547E',
+                  '#C59B27',
+                  '#5B2C4A',
+                  '#2E6F40',
+                  '#7C5229'
+                ];
+                const bg =
+                  item.language === 'Unspecified / Other'
+                    ? '#B8AA96'
+                    : barColors[idx % barColors.length];
+                const widthPct = Math.max(3, (item.pagesRead / langStats.totalPagesRead) * 100);
+                return (
+                  <div
+                    key={item.language}
+                    style={{ width: `${widthPct}%`, backgroundColor: bg }}
+                    title={`${item.language}: ${item.pagesRead.toLocaleString()} pages (${item.pageSharePercent}%)`}
+                    className="h-full border-r border-[#FFFDF9]/50 last:border-r-0 transition-all duration-500"
+                  />
+                );
+              })}
+          </div>
+        )}
+
+        {/* Interactive Language Pills */}
+        <div className="flex flex-wrap gap-2">
+          {langStats.languages.map((item) => {
+            const isUnspecified = item.language === 'Unspecified / Other';
+            return (
+              <button
+                key={item.language}
+                type="button"
+                onClick={() => onOpenLanguage(item.language)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition hover:-translate-y-0.5 hover:border-[#C59B27] hover:shadow-xs ${
+                  isUnspecified
+                    ? 'border-dashed border-[#D6CBB8] bg-[#FAF6F0]/70 text-[#6B5B50]'
+                    : 'border-[#E6DCCB] bg-[#FAF6F0] text-[#2A211C]'
+                }`}
+              >
+                <span>{item.flag}</span>
+                <span>{item.language}:</span>
+                <span className="text-[#1E3A2F]">{item.completedBooks} read</span>
+                {item.tbrBooks > 0 && (
+                  <span className="rounded-full bg-[#F9EFF1] px-1.5 py-0.2 text-[10px] font-bold text-[#8B3A4A]">
+                    +{item.tbrBooks} TBR
+                  </span>
+                )}
+                {item.pagesRead > 0 && (
+                  <span className="text-[11px] font-normal text-[#6B5B50]">
+                    ({item.pagesRead.toLocaleString()} pgs)
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Interactive Real World Map */}
+      <RealWorldMap
+        challengeCards={challengeCards}
+        onNavigateTab={onNavigateTab}
+      />
 
       {/* 2. All 6 Readathons Overview Grid */}
       <section className="space-y-3">
