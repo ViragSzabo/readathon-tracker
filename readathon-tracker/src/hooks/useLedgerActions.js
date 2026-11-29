@@ -3,8 +3,16 @@ import { createInitialState } from '../romanceopoly/state/Initial';
 import { SPINE_PALETTE } from '../romanceopoly/state/palette';
 import { buildRomanceopolyBoard } from '../utils/buildRomanceopolyBoard';
 import {
+  PROBABLY_READING_CHAPTERS,
+  createDefaultPartyState
+} from '../data/partyChallengesData';
+import {
   calculateOyayStats,
   calculateRomanceopolyStats,
+  calculateProbablyReadingStats,
+  calculateCosyWhimsathonStats,
+  calculateReadYourBookshelfStats,
+  calculateJourneyThroughTimeStats,
   buildBookAssignmentsMap
 } from '../utils/ledgerMetrics';
 
@@ -16,6 +24,41 @@ const getListKey = (section) =>
     : section === 'companion'
     ? 'companionQuests'
     : 'bonusQuests';
+
+function hydrateLedgerState(parsed) {
+  const defaults = createDefaultPartyState();
+  return {
+    ...parsed,
+    probablyReading: {
+      slots: {
+        ...defaults.probablyReading.slots,
+        ...(parsed.probablyReading?.slots || {})
+      }
+    },
+    cosyWhimsathon: {
+      months: {
+        ...defaults.cosyWhimsathon.months,
+        ...(parsed.cosyWhimsathon?.months || {})
+      }
+    },
+    readYourBookshelf: {
+      slots: {
+        ...defaults.readYourBookshelf.slots,
+        ...(parsed.readYourBookshelf?.slots || {})
+      }
+    },
+    journeyThroughTime: {
+      months: {
+        ...defaults.journeyThroughTime.months,
+        ...(parsed.journeyThroughTime?.months || {})
+      }
+    }
+  };
+}
+
+function buildFreshCompleteState() {
+  return hydrateLedgerState(createInitialState());
+}
 
 function applyRomanceopolyAssignment(romanceopoly, target, bookId) {
   const { type, spaceIndex, groupId, promptId } = target;
@@ -80,13 +123,13 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.books && parsed.oyay && parsed.romanceopoly) {
-          return parsed;
+          return hydrateLedgerState(parsed);
         }
       }
     } catch (err) {
       console.warn('Could not load saved ledger, starting fresh:', err);
     }
-    return createInitialState();
+    return buildFreshCompleteState();
   });
 
   useEffect(() => {
@@ -105,6 +148,22 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
   const romanceopolyStats = useMemo(
     () => calculateRomanceopolyStats(romanceopolySpaces, ledger),
     [romanceopolySpaces, ledger]
+  );
+  const probablyReadingStats = useMemo(
+    () => calculateProbablyReadingStats(ledger),
+    [ledger]
+  );
+  const cosyWhimsathonStats = useMemo(
+    () => calculateCosyWhimsathonStats(ledger),
+    [ledger]
+  );
+  const readYourBookshelfStats = useMemo(
+    () => calculateReadYourBookshelfStats(ledger),
+    [ledger]
+  );
+  const journeyThroughTimeStats = useMemo(
+    () => calculateJourneyThroughTimeStats(ledger),
+    [ledger]
   );
   const bookAssignmentsMap = useMemo(
     () => buildBookAssignmentsMap(ledger, romanceopolySpaces),
@@ -280,6 +339,176 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     showToast(`Assigned "${ledger.books[bookId]?.title}" to Romanceopoly 2027!`, 'emerald');
   };
 
+  // ==========================================================================
+  // NEW: 4 PARTY CHALLENGES ASSIGNMENT HANDLERS
+  // ==========================================================================
+
+  const assignProbablyReadingSlot = (chapterId, promptId, bookId) => {
+    if (bookId) {
+      // Enforce Michaela's rule: "a book may not be used more than once in a single chapter"
+      const chapter = PROBABLY_READING_CHAPTERS.find((c) => c.id === chapterId);
+      const slots = ledger.probablyReading?.slots || {};
+      const alreadyInChapter = chapter?.prompts.some(
+        (p) => p.id !== promptId && slots[p.id] === bookId
+      );
+      if (alreadyInChapter) {
+        showToast(
+          `Rule check: "${ledger.books[bookId]?.title}" is already used in ${chapter.title}! Pick a different chapter.`,
+          'rose'
+        );
+        return false;
+      }
+
+      // Check if this book is already used in another chapter (uses a Book Pass)
+      const alreadyUsedCount = Object.entries(slots).filter(
+        ([pId, bId]) => pId !== promptId && bId === bookId
+      ).length;
+
+      if (alreadyUsedCount === 1 && probablyReadingStats.passesRemaining <= 0) {
+        showToast(
+          'No Book Passes remaining! Complete 5 prompts to earn another Pass.',
+          'rose'
+        );
+        return false;
+      }
+
+      if (alreadyUsedCount === 1) {
+        showToast(
+          `Used 1 Book Pass to double-count "${ledger.books[bookId]?.title}" across chapters!`,
+          'gold'
+        );
+      } else {
+        showToast(`Assigned "${ledger.books[bookId]?.title}" to Probably Reading!`, 'emerald');
+      }
+    }
+
+    setLedger((prev) => ({
+      ...prev,
+      probablyReading: {
+        ...prev.probablyReading,
+        slots: {
+          ...(prev.probablyReading?.slots || {}),
+          [promptId]: bookId
+        }
+      }
+    }));
+
+    if (bookId && ledger.books[bookId]?.status === 'completed') {
+      triggerCelebration();
+    }
+    return true;
+  };
+
+  const assignCosyWhimsathonSlot = (monthId, pathKey, bookId) => {
+    // pathKey: 'pathABookId' | 'pathBBookId'
+    setLedger((prev) => ({
+      ...prev,
+      cosyWhimsathon: {
+        ...prev.cosyWhimsathon,
+        months: {
+          ...(prev.cosyWhimsathon?.months || {}),
+          [monthId]: {
+            ...(prev.cosyWhimsathon?.months?.[monthId] || {}),
+            [pathKey]: bookId
+          }
+        }
+      }
+    }));
+
+    if (bookId) {
+      if (ledger.books[bookId]?.status === 'completed') triggerCelebration();
+      showToast(`Assigned "${ledger.books[bookId]?.title}" to A Cosy Whimsathon!`, 'emerald');
+    }
+  };
+
+  const assignReadYourBookshelfSlot = (promptId, bookId) => {
+    if (bookId) {
+      const slots = ledger.readYourBookshelf?.slots || {};
+      const alreadyUsed = Object.entries(slots).some(
+        ([pId, bId]) => pId !== promptId && bId === bookId
+      );
+      if (alreadyUsed) {
+        showToast(
+          `Note: Chantel's rules ask for 12 distinct books in Read Your Bookshelf (cross-challenge double-dips are still welcome!).`,
+          'gold'
+        );
+      } else {
+        showToast(`Assigned "${ledger.books[bookId]?.title}" to Read Your Bookshelf!`, 'emerald');
+      }
+    }
+
+    setLedger((prev) => ({
+      ...prev,
+      readYourBookshelf: {
+        ...prev.readYourBookshelf,
+        slots: {
+          ...(prev.readYourBookshelf?.slots || {}),
+          [promptId]: bookId
+        }
+      }
+    }));
+
+    if (bookId && ledger.books[bookId]?.status === 'completed') {
+      triggerCelebration();
+    }
+  };
+
+  const assignJourneyThroughTimeSlot = (monthId, side, bookId) => {
+    // side: 'this' | 'that'
+    const field = side === 'this' ? 'thisBookId' : 'thatBookId';
+    setLedger((prev) => ({
+      ...prev,
+      journeyThroughTime: {
+        ...prev.journeyThroughTime,
+        months: {
+          ...(prev.journeyThroughTime?.months || {}),
+          [monthId]: {
+            ...(prev.journeyThroughTime?.months?.[monthId] || { selectedSide: side }),
+            selectedSide: side,
+            [field]: bookId
+          }
+        }
+      }
+    }));
+
+    if (bookId) {
+      if (ledger.books[bookId]?.status === 'completed') triggerCelebration();
+      showToast(`Assigned "${ledger.books[bookId]?.title}" to Journey Through Time!`, 'emerald');
+    }
+  };
+
+  const setJourneyTimeChoice = (monthId, side) => {
+    setLedger((prev) => ({
+      ...prev,
+      journeyThroughTime: {
+        ...prev.journeyThroughTime,
+        months: {
+          ...(prev.journeyThroughTime?.months || {}),
+          [monthId]: {
+            ...(prev.journeyThroughTime?.months?.[monthId] || {}),
+            selectedSide: side
+          }
+        }
+      }
+    }));
+  };
+
+  const assignPartySlotFromModal = (source, bookId) => {
+    if (source.challenge === 'probablyReading') {
+      assignProbablyReadingSlot(source.chapterId, source.promptId, bookId);
+    } else if (source.challenge === 'cosyWhimsathon') {
+      assignCosyWhimsathonSlot(source.monthId, source.pathKey, bookId);
+    } else if (source.challenge === 'readYourBookshelf') {
+      assignReadYourBookshelfSlot(source.promptId, bookId);
+    } else if (source.challenge === 'journeyThroughTime') {
+      assignJourneyThroughTimeSlot(source.monthId, source.side, bookId);
+    }
+  };
+
+  // ==========================================================================
+  // SAVE / DELETE / BACKUP BOOK HANDLERS
+  // ==========================================================================
+
   const handleSaveBook = (bookPayload, targetLinks) => {
     const id = bookPayload.id || `bk-${Date.now()}`;
     const savedBook = {
@@ -335,6 +564,63 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
         };
       }
 
+      if (targetLinks?.party) {
+        const p = targetLinks.party;
+        if (p.challenge === 'probablyReading') {
+          nextState = {
+            ...nextState,
+            probablyReading: {
+              ...nextState.probablyReading,
+              slots: {
+                ...(nextState.probablyReading?.slots || {}),
+                [p.promptId]: id
+              }
+            }
+          };
+        } else if (p.challenge === 'cosyWhimsathon') {
+          nextState = {
+            ...nextState,
+            cosyWhimsathon: {
+              ...nextState.cosyWhimsathon,
+              months: {
+                ...(nextState.cosyWhimsathon?.months || {}),
+                [p.monthId]: {
+                  ...(nextState.cosyWhimsathon?.months?.[p.monthId] || {}),
+                  [p.pathKey]: id
+                }
+              }
+            }
+          };
+        } else if (p.challenge === 'readYourBookshelf') {
+          nextState = {
+            ...nextState,
+            readYourBookshelf: {
+              ...nextState.readYourBookshelf,
+              slots: {
+                ...(nextState.readYourBookshelf?.slots || {}),
+                [p.promptId]: id
+              }
+            }
+          };
+        } else if (p.challenge === 'journeyThroughTime') {
+          const field = p.side === 'this' ? 'thisBookId' : 'thatBookId';
+          nextState = {
+            ...nextState,
+            journeyThroughTime: {
+              ...nextState.journeyThroughTime,
+              months: {
+                ...(nextState.journeyThroughTime?.months || {}),
+                [p.monthId]: {
+                  ...(nextState.journeyThroughTime?.months?.[p.monthId] || {}),
+                  selectedSide: p.side,
+                  [field]: id
+                }
+              }
+            }
+          };
+        }
+      }
+
       return nextState;
     });
 
@@ -351,6 +637,33 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
       const nextSpaceData = {};
       Object.entries(prev.romanceopoly.spaceData).forEach(([k, v]) => {
         nextSpaceData[k] = v.bookId === bookId ? { ...v, bookId: null } : v;
+      });
+
+      const nextPrSlots = {};
+      Object.entries(prev.probablyReading?.slots || {}).forEach(([k, v]) => {
+        nextPrSlots[k] = v === bookId ? null : v;
+      });
+
+      const nextCwMonths = {};
+      Object.entries(prev.cosyWhimsathon?.months || {}).forEach(([k, v]) => {
+        nextCwMonths[k] = {
+          pathABookId: v.pathABookId === bookId ? null : v.pathABookId,
+          pathBBookId: v.pathBBookId === bookId ? null : v.pathBBookId
+        };
+      });
+
+      const nextRybSlots = {};
+      Object.entries(prev.readYourBookshelf?.slots || {}).forEach(([k, v]) => {
+        nextRybSlots[k] = v === bookId ? null : v;
+      });
+
+      const nextJttMonths = {};
+      Object.entries(prev.journeyThroughTime?.months || {}).forEach(([k, v]) => {
+        nextJttMonths[k] = {
+          ...v,
+          thisBookId: v.thisBookId === bookId ? null : v.thisBookId,
+          thatBookId: v.thatBookId === bookId ? null : v.thatBookId
+        };
       });
 
       return {
@@ -386,7 +699,11 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
           monthlyStudy: prev.romanceopoly.monthlyStudy.map((m) =>
             m.bookId === bookId ? { ...m, bookId: null } : m
           )
-        }
+        },
+        probablyReading: { slots: nextPrSlots },
+        cosyWhimsathon: { months: nextCwMonths },
+        readYourBookshelf: { slots: nextRybSlots },
+        journeyThroughTime: { months: nextJttMonths }
       };
     });
     showToast(`Removed "${title}" from the Ledger.`, 'gold');
@@ -488,7 +805,7 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (parsed && parsed.books && parsed.oyay && parsed.romanceopoly) {
-          setLedger(parsed);
+          setLedger(hydrateLedgerState(parsed));
           triggerCelebration();
           showToast('Successfully imported your Reading Ledger!', 'emerald');
         } else {
@@ -503,7 +820,7 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
   };
 
   const handleConfirmReset = () => {
-    const fresh = createInitialState();
+    const fresh = buildFreshCompleteState();
     setLedger(fresh);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
     showToast('Reset Ledger to your pre-populated Volume 1 state.', 'gold');
@@ -515,12 +832,22 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     oyayStats,
     romanceopolySpaces,
     romanceopolyStats,
+    probablyReadingStats,
+    cosyWhimsathonStats,
+    readYourBookshelfStats,
+    journeyThroughTimeStats,
     bookAssignmentsMap,
     toggleBookStatus,
     setOyayQuestBook,
     moveOrSwapOyayBooks,
     updateOyayQuestMeta,
     assignRomanceopolySlot,
+    assignProbablyReadingSlot,
+    assignCosyWhimsathonSlot,
+    assignReadYourBookshelfSlot,
+    assignJourneyThroughTimeSlot,
+    setJourneyTimeChoice,
+    assignPartySlotFromModal,
     handleSaveBook,
     handleDeleteBook,
     addCustomQuest,

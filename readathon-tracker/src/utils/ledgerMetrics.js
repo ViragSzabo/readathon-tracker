@@ -1,3 +1,10 @@
+import {
+  PROBABLY_READING_CHAPTERS,
+  COSY_WHIMSATHON_MONTHS,
+  READ_YOUR_BOOKSHELF_PROMPTS,
+  JOURNEY_THROUGH_TIME_MONTHS
+} from '../data/partyChallengesData';
+
 export function calculateOyayStats(ledger) {
   let totalPoints = 0;
   let totalTokens = 0;
@@ -158,12 +165,178 @@ export function calculateRomanceopolyStats(romanceopolySpaces, ledger) {
   };
 }
 
+export function calculateProbablyReadingStats(ledger) {
+  const slots = ledger.probablyReading?.slots || {};
+  let goldStars = 0;
+  let assignedCount = 0;
+  const closedChapters = [];
+  const bookUsageCounts = {};
+
+  PROBABLY_READING_CHAPTERS.forEach((ch) => {
+    let chDone = 0;
+    ch.prompts.forEach((p) => {
+      const bookId = slots[p.id];
+      if (bookId && ledger.books[bookId]) {
+        assignedCount += 1;
+        bookUsageCounts[bookId] = (bookUsageCounts[bookId] || 0) + 1;
+        if (ledger.books[bookId].status === 'completed') {
+          goldStars += 1;
+          chDone += 1;
+        }
+      }
+    });
+
+    if (chDone === ch.prompts.length) {
+      closedChapters.push({
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        ...ch.trinket
+      });
+    }
+  });
+
+  // Rule: Each book assigned to >1 prompt in this challenge consumes 1 Pass
+  const passesUsed = Object.values(bookUsageCounts).filter((count) => count > 1).length;
+  // Rule: Start with 5 passes, +1 bonus pass for every 5 completed prompts
+  const bonusPassesEarned = Math.floor(goldStars / 5);
+  const totalPassesAllowance = 5 + bonusPassesEarned;
+  const passesRemaining = Math.max(0, totalPassesAllowance - passesUsed);
+
+  return {
+    goldStars,
+    totalPrompts: 70,
+    assignedCount,
+    closedChapters,
+    trinketsCount: closedChapters.length,
+    isChallengeComplete: closedChapters.length >= 1,
+    passesUsed,
+    bonusPassesEarned,
+    passesRemaining,
+    bookUsageCounts
+  };
+}
+
+export function calculateCosyWhimsathonStats(ledger) {
+  const months = ledger.cosyWhimsathon?.months || {};
+  let monthsCompleted = 0;
+  let totalPromptsCompleted = 0;
+
+  COSY_WHIMSATHON_MONTHS.forEach((m) => {
+    const entry = months[m.id] || {};
+    const aDone = entry.pathABookId && ledger.books[entry.pathABookId]?.status === 'completed';
+    const bDone = entry.pathBBookId && ledger.books[entry.pathBBookId]?.status === 'completed';
+    if (aDone) totalPromptsCompleted += 1;
+    if (bDone) totalPromptsCompleted += 1;
+    if (aDone || bDone) monthsCompleted += 1;
+  });
+
+  return {
+    monthsCompleted,
+    totalMonths: 12,
+    totalPromptsCompleted,
+    totalPrompts: 24
+  };
+}
+
+export function calculateReadYourBookshelfStats(ledger) {
+  const slots = ledger.readYourBookshelf?.slots || {};
+  let completedCount = 0;
+  let assignedCount = 0;
+  const usedBookIds = {};
+
+  READ_YOUR_BOOKSHELF_PROMPTS.forEach((p) => {
+    const bId = slots[p.id];
+    if (bId && ledger.books[bId]) {
+      assignedCount += 1;
+      usedBookIds[bId] = (usedBookIds[bId] || 0) + 1;
+      if (ledger.books[bId].status === 'completed') {
+        completedCount += 1;
+      }
+    }
+  });
+
+  const duplicateBookIds = Object.keys(usedBookIds).filter((id) => usedBookIds[id] > 1);
+
+  return {
+    completedCount,
+    assignedCount,
+    totalPrompts: 12,
+    duplicateBookIds
+  };
+}
+
+export function calculateJourneyThroughTimeStats(ledger) {
+  const months = ledger.journeyThroughTime?.months || {};
+  let monthsCompleted = 0;
+  let totalBooksCompleted = 0;
+
+  JOURNEY_THROUGH_TIME_MONTHS.forEach((m) => {
+    const entry = months[m.id] || {};
+    const thisDone = entry.thisBookId && ledger.books[entry.thisBookId]?.status === 'completed';
+    const thatDone = entry.thatBookId && ledger.books[entry.thatBookId]?.status === 'completed';
+    if (thisDone) totalBooksCompleted += 1;
+    if (thatDone) totalBooksCompleted += 1;
+    if (thisDone || thatDone) monthsCompleted += 1;
+  });
+
+  return {
+    monthsCompleted,
+    totalMonths: 12,
+    totalBooksCompleted
+  };
+}
+
+/**
+ * Smart helper for "2027 Read Your Bookshelf" (The Grammar Games):
+ * Scans your existing shelf books and highlights titles that naturally fit a prompt!
+ */
+export function getGrammarMatchingBooks(books, promptId) {
+  const all = Object.values(books);
+  return all.filter((bk) => {
+    const title = (bk.title || '').trim();
+    const lower = title.toLowerCase();
+    const words = title.split(/\s+/).filter(Boolean);
+
+    switch (promptId) {
+      case 'ryb-feb': // Possessive word
+        return /\b(your|my|his|her|our|their|its)\b/i.test(title) || /'s\b/.test(title);
+      case 'ryb-mar': // ? or !
+        return /[?!]/.test(title);
+      case 'ryb-may': // Comparative adjective
+        return /\b\w+er\b/i.test(title) && !/\b(her|over|under|after|winter|murder|parlor|flower|silver)\b/i.test(lower);
+      case 'ryb-jul': // Word describing something small
+        return /\b(small|tiny|little|piccolo|petit|mini|minuscule|short)\b/i.test(title);
+      case 'ryb-aug': // Full sentence (4+ words with verb/structure)
+        return words.length >= 4;
+      case 'ryb-sep': {
+        // Alliteration (2+ words starting with same letter)
+        const initials = words
+          .map((w) => w.replace(/[^a-zA-Z]/g, '').toLowerCase()[0])
+          .filter(Boolean);
+        return new Set(initials).size < initials.length;
+      }
+      case 'ryb-oct': // Compound noun
+        return /(bookstore|moonlight|midwinter|heartstopper|icecream|flower|sunlight|starlight|nightshade|greywood)/i.test(
+          title
+        );
+      case 'ryb-nov': // Tangible item
+        return /\b(clock|key|book|sword|crown|parlor|diary|hotel|pie|cup|coffee|ring|letter|map|scarf|cape)\b/i.test(
+          title
+        );
+      default:
+        return false;
+    }
+  });
+}
+
 export function buildBookAssignmentsMap(ledger, romanceopolySpaces) {
   const map = {};
   Object.keys(ledger.books).forEach((id) => {
     map[id] = [];
   });
 
+  // 1. Once Upon A Year
   ledger.oyay.volumes.forEach((vol) => {
     vol.chapters.forEach((ch) => {
       ch.coreQuests.forEach((q) => {
@@ -171,7 +344,7 @@ export function buildBookAssignmentsMap(ledger, romanceopolySpaces) {
           map[q.bookId].push({
             realm: 'oyay',
             label: `OYAY Ch.${ch.number}: ${q.prompt}`,
-            badge: `🏰 Ch.${ch.number} Core (${q.points} pts)`
+            badge: `🏰 OYAY Ch.${ch.number} (${q.points} pts)`
           });
         }
       });
@@ -180,7 +353,7 @@ export function buildBookAssignmentsMap(ledger, romanceopolySpaces) {
           map[q.bookId].push({
             realm: 'oyay',
             label: `OYAY Ch.${ch.number}: ${q.prompt}`,
-            badge: `🏰 Ch.${ch.number} Companion (${q.tokens} tokens)`
+            badge: `🏰 OYAY Ch.${ch.number} (${q.tokens} tokens)`
           });
         }
       });
@@ -189,19 +362,20 @@ export function buildBookAssignmentsMap(ledger, romanceopolySpaces) {
           map[q.bookId].push({
             realm: 'oyay',
             label: `OYAY Bonus (${q.label}): ${q.prompt}`,
-            badge: `✨ Ch.${ch.number} Bonus`
+            badge: `✨ OYAY Ch.${ch.number} Bonus`
           });
         }
       });
     });
   });
 
+  // 2. Romanceopoly 2027
   romanceopolySpaces.forEach((sp) => {
     if (sp.bookId && map[sp.bookId]) {
       map[sp.bookId].push({
         realm: 'romanceopoly',
         label: `Romanceopoly ${sp.code} (${sp.landmark}): ${sp.prompt}`,
-        badge: `🎓 ${sp.landmark}`
+        badge: `🎓 Romanceopoly: ${sp.landmark}`
       });
     }
   });
@@ -236,6 +410,74 @@ export function buildBookAssignmentsMap(ledger, romanceopolySpaces) {
         realm: 'romanceopoly',
         label: `2027 Study (${m.month})`,
         badge: `📅 ${m.month} Study`
+      });
+    }
+  });
+
+  // 3. Probably Reading Challenge
+  const prSlots = ledger.probablyReading?.slots || {};
+  PROBABLY_READING_CHAPTERS.forEach((ch) => {
+    ch.prompts.forEach((p) => {
+      const bId = prSlots[p.id];
+      if (bId && map[bId]) {
+        map[bId].push({
+          realm: 'probablyReading',
+          label: `Probably Reading Ch.${ch.number}: ${p.text}`,
+          badge: `⭐ Probably Reading Ch.${ch.number}`
+        });
+      }
+    });
+  });
+
+  // 4. A Cosy Whimsathon 2027
+  const cwMonths = ledger.cosyWhimsathon?.months || {};
+  COSY_WHIMSATHON_MONTHS.forEach((m) => {
+    const entry = cwMonths[m.id] || {};
+    if (entry.pathABookId && map[entry.pathABookId]) {
+      map[entry.pathABookId].push({
+        realm: 'cosyWhimsathon',
+        label: `Whimsathon ${m.month}: ${m.pathA.prompt}`,
+        badge: `🫖 Whimsathon (${m.month} A)`
+      });
+    }
+    if (entry.pathBBookId && map[entry.pathBBookId]) {
+      map[entry.pathBBookId].push({
+        realm: 'cosyWhimsathon',
+        label: `Whimsathon ${m.month}: ${m.pathB.prompt}`,
+        badge: `🫖 Whimsathon (${m.month} B)`
+      });
+    }
+  });
+
+  // 5. 2027 Read Your Bookshelf
+  const rybSlots = ledger.readYourBookshelf?.slots || {};
+  READ_YOUR_BOOKSHELF_PROMPTS.forEach((p) => {
+    const bId = rybSlots[p.id];
+    if (bId && map[bId]) {
+      map[bId].push({
+        realm: 'readYourBookshelf',
+        label: `Read Your Bookshelf (${p.month}): ${p.rule}`,
+        badge: `🔤 Grammar (${p.month})`
+      });
+    }
+  });
+
+  // 6. 2027 Journey Through Time
+  const jttMonths = ledger.journeyThroughTime?.months || {};
+  JOURNEY_THROUGH_TIME_MONTHS.forEach((m) => {
+    const entry = jttMonths[m.id] || {};
+    if (entry.thisBookId && map[entry.thisBookId]) {
+      map[entry.thisBookId].push({
+        realm: 'journeyThroughTime',
+        label: `Journey Through Time (${m.month}): ${m.thisOption}`,
+        badge: `⏳ Time Travel: ${m.thisOption}`
+      });
+    }
+    if (entry.thatBookId && map[entry.thatBookId]) {
+      map[entry.thatBookId].push({
+        realm: 'journeyThroughTime',
+        label: `Journey Through Time (${m.month}): ${m.thatOption}`,
+        badge: `⏳ Time Travel: ${m.thatOption}`
       });
     }
   });

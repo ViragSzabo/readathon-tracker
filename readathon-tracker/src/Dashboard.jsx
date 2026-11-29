@@ -11,6 +11,10 @@ import ResetConfirmModal from './components/modals/ResetConfirmModal';
 import OyaySection from './components/sections/OyaySection';
 import RomanceopolySection from './components/sections/RomanceopolySection';
 import BookshelfSection from './components/sections/BookshelfSection';
+import ProbablyReadingSection from './components/sections/ProbablyReadingSection';
+import CosyWhimsathonSection from './components/sections/CosyWhimsathonSection';
+import ReadYourBookshelfSection from './components/sections/ReadYourBookshelfSection';
+import JourneyThroughTimeSection from './components/sections/JourneyThroughTimeSection';
 import { useStorybookTheme } from './hooks/useStorybookTheme';
 import { useLedgerActions } from './hooks/useLedgerActions';
 
@@ -37,12 +41,22 @@ export default function Dashboard() {
     oyayStats,
     romanceopolySpaces,
     romanceopolyStats,
+    probablyReadingStats,
+    cosyWhimsathonStats,
+    readYourBookshelfStats,
+    journeyThroughTimeStats,
     bookAssignmentsMap,
     toggleBookStatus,
     setOyayQuestBook,
     moveOrSwapOyayBooks,
     updateOyayQuestMeta,
     assignRomanceopolySlot,
+    assignProbablyReadingSlot,
+    assignCosyWhimsathonSlot,
+    assignReadYourBookshelfSlot,
+    assignJourneyThroughTimeSlot,
+    setJourneyTimeChoice,
+    assignPartySlotFromModal,
     handleSaveBook,
     handleDeleteBook,
     addCustomQuest,
@@ -127,6 +141,10 @@ export default function Dashboard() {
         setActiveTab={setActiveTab}
         oyayStats={oyayStats}
         romanceopolyStats={romanceopolyStats}
+        probablyReadingStats={probablyReadingStats}
+        cosyWhimsathonStats={cosyWhimsathonStats}
+        readYourBookshelfStats={readYourBookshelfStats}
+        journeyThroughTimeStats={journeyThroughTimeStats}
         totalBooksCount={Object.keys(ledger.books).length}
         onOpenDice={() => setDiceModal({ open: true, sides: 6, context: 'general', targetQuest: null })}
         onOpenAddBook={() => setBookModal({ open: true, book: null, presetTarget: null })}
@@ -214,6 +232,48 @@ export default function Dashboard() {
         />
       )}
 
+      {activeTab === 'probablyReading' && (
+        <ProbablyReadingSection
+          ledger={ledger}
+          probablyReadingStats={probablyReadingStats}
+          onAssignClick={(source) => setSlotModal({ open: true, mode: 'assign-party', source })}
+          onClearSlot={(chapterId, promptId) => assignProbablyReadingSlot(chapterId, promptId, null)}
+          onToggleBookStatus={toggleBookStatus}
+        />
+      )}
+
+      {activeTab === 'cosyWhimsathon' && (
+        <CosyWhimsathonSection
+          ledger={ledger}
+          cosyWhimsathonStats={cosyWhimsathonStats}
+          onAssignClick={(source) => setSlotModal({ open: true, mode: 'assign-party', source })}
+          onClearSlot={(monthId, pathKey) => assignCosyWhimsathonSlot(monthId, pathKey, null)}
+          onToggleBookStatus={toggleBookStatus}
+        />
+      )}
+
+      {activeTab === 'readYourBookshelf' && (
+        <ReadYourBookshelfSection
+          ledger={ledger}
+          readYourBookshelfStats={readYourBookshelfStats}
+          onAssignClick={(source) => setSlotModal({ open: true, mode: 'assign-party', source })}
+          onQuickAssign={(promptId, bookId) => assignReadYourBookshelfSlot(promptId, bookId)}
+          onClearSlot={(promptId) => assignReadYourBookshelfSlot(promptId, null)}
+          onToggleBookStatus={toggleBookStatus}
+        />
+      )}
+
+      {activeTab === 'journeyThroughTime' && (
+        <JourneyThroughTimeSection
+          ledger={ledger}
+          journeyThroughTimeStats={journeyThroughTimeStats}
+          onSelectSide={setJourneyTimeChoice}
+          onAssignClick={(source) => setSlotModal({ open: true, mode: 'assign-party', source })}
+          onClearSlot={(monthId, side) => assignJourneyThroughTimeSlot(monthId, side, null)}
+          onToggleBookStatus={toggleBookStatus}
+        />
+      )}
+
       {diceModal.open && (
         <FateDiceModal
           initialSides={diceModal.sides}
@@ -270,6 +330,8 @@ export default function Dashboard() {
               showToast(`Assigned "${ledger.books[bookId]?.title}" to quest!`, 'emerald');
             } else if (slotModal.mode === 'assign-rom') {
               assignRomanceopolySlot(slotModal.source, bookId);
+            } else if (slotModal.mode === 'assign-party') {
+              assignPartySlotFromModal(slotModal.source, bookId);
             }
             setSlotModal({ open: false, mode: 'assign', source: null });
           }}
@@ -277,7 +339,9 @@ export default function Dashboard() {
             const preset =
               slotModal.mode === 'assign'
                 ? { oyay: slotModal.source }
-                : { romanceopoly: slotModal.source };
+                : slotModal.mode === 'assign-rom'
+                ? { romanceopoly: slotModal.source }
+                : { party: slotModal.source };
             setSlotModal({ open: false, mode: 'assign', source: null });
             setBookModal({ open: true, book: null, presetTarget: preset });
           }}
