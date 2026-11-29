@@ -11,8 +11,10 @@ import {
   Library,
   Plus,
   RotateCcw,
+  Sparkles,
   Star,
-  Upload
+  Upload,
+  Users
 } from 'lucide-react';
 
 export default function DashboardHeader({
@@ -26,6 +28,7 @@ export default function DashboardHeader({
   journeyThroughTimeStats,
   totalBooksCount,
   onOpenDice,
+  onOpenMatchEverywhere,
   onOpenAddBook,
   onExportJson,
   onImportJson,
@@ -54,6 +57,13 @@ export default function DashboardHeader({
       detail: 'Library & Double-Dips',
       icon: Library,
       badge: `${totalBooksCount} Books`
+    },
+    {
+      id: 'characters',
+      label: 'Characters',
+      detail: '6 Separate Dossiers',
+      icon: Users,
+      badge: 'Cast & Loot'
     }
   ];
 
@@ -111,6 +121,14 @@ export default function DashboardHeader({
           {/* Utility Actions */}
           <div className="flex flex-wrap items-center gap-2">
             <button
+              onClick={onOpenMatchEverywhere}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A]/40 bg-[#F9EFF1] px-3 py-1.5 text-xs font-semibold text-[#8B3A4A] shadow-xs transition hover:brightness-95 active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Match Book Everywhere</span>
+            </button>
+
+            <button
               onClick={onOpenDice}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#C59B27] bg-gradient-to-b from-[#FFF9EB] to-[#F5E8C7] px-3 py-1.5 text-xs font-semibold text-[#2A211C] shadow-sm transition hover:brightness-95 active:scale-95"
             >
@@ -164,7 +182,7 @@ export default function DashboardHeader({
           </div>
         </div>
 
-        {/* Row 1: Core Realms & Master Bookshelf */}
+        {/* Row 1: Core Realms, Master Bookshelf & Characters */}
         <nav aria-label="Core dashboard sections" className="space-y-2 pb-2.5 pt-0.5">
           <div className="flex gap-2 overflow-x-auto">
             {primaryTabs.map((tab) => {
@@ -177,7 +195,7 @@ export default function DashboardHeader({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex min-w-[205px] flex-1 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left transition-all ${
+                  className={`flex min-w-[185px] flex-1 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left transition-all ${
                     active
                       ? 'bg-[#1E3A2F] text-[#FFFDF9] shadow-sm ring-1 ring-[#C59B27]/50'
                       : 'border border-[#E6DCCB] bg-[#FAF6F0] text-[#5C4D43] hover:border-[#C59B27] hover:text-[#2A211C]'

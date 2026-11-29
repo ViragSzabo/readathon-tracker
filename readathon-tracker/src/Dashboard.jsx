@@ -8,9 +8,11 @@ import QuestSlotModal from './components/modals/QuestSlotModal';
 import CustomQuestModal from './components/modals/CustomQuestModal';
 import NewChapterModal from './components/modals/NewChapterModal';
 import ResetConfirmModal from './components/modals/ResetConfirmModal';
+import MatchBookEverywhereModal from './components/modals/MatchBookEverywhereModal';
 import OyaySection from './components/sections/OyaySection';
 import RomanceopolySection from './components/sections/RomanceopolySection';
 import BookshelfSection from './components/sections/BookshelfSection';
+import CharacterRosterSection from './components/sections/CharacterRosterSection';
 import ProbablyReadingSection from './components/sections/ProbablyReadingSection';
 import CosyWhimsathonSection from './components/sections/CosyWhimsathonSection';
 import ReadYourBookshelfSection from './components/sections/ReadYourBookshelfSection';
@@ -46,7 +48,9 @@ export default function Dashboard() {
     readYourBookshelfStats,
     journeyThroughTimeStats,
     bookAssignmentsMap,
+    updateCharacterProfile,
     toggleBookStatus,
+    updateBookShelfOutcome,
     setOyayQuestBook,
     moveOrSwapOyayBooks,
     updateOyayQuestMeta,
@@ -57,6 +61,7 @@ export default function Dashboard() {
     assignJourneyThroughTimeSlot,
     setJourneyTimeChoice,
     assignPartySlotFromModal,
+    toggleBookPromptAssignment,
     handleSaveBook,
     handleDeleteBook,
     addCustomQuest,
@@ -96,6 +101,7 @@ export default function Dashboard() {
   const [diceModal, setDiceModal] = useState({ open: false, sides: 6, context: 'general', targetQuest: null });
   const [bookModal, setBookModal] = useState({ open: false, book: null, presetTarget: null });
   const [slotModal, setSlotModal] = useState({ open: false, mode: 'assign', source: null });
+  const [matchModal, setMatchModal] = useState({ open: false, bookId: null });
   const [customQuestModal, setCustomQuestModal] = useState({ open: false, volumeId: 'vol-1', chapterId: 'vol1-ch1' });
   const [newChapterModal, setNewChapterModal] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -147,6 +153,9 @@ export default function Dashboard() {
         journeyThroughTimeStats={journeyThroughTimeStats}
         totalBooksCount={Object.keys(ledger.books).length}
         onOpenDice={() => setDiceModal({ open: true, sides: 6, context: 'general', targetQuest: null })}
+        onOpenMatchEverywhere={() =>
+          setMatchModal({ open: true, bookId: Object.keys(ledger.books)[0] || null })
+        }
         onOpenAddBook={() => setBookModal({ open: true, book: null, presetTarget: null })}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
@@ -227,8 +236,24 @@ export default function Dashboard() {
             setStatusFilter,
             shelfFilter,
             statusFilter,
-            toggleBookStatus
+            toggleBookStatus,
+            onUpdateShelfOutcome: updateBookShelfOutcome,
+            onOpenMatchEverywhere: (bookId) => setMatchModal({ open: true, bookId })
           }}
+        />
+      )}
+
+      {activeTab === 'characters' && (
+        <CharacterRosterSection
+          ledger={ledger}
+          oyayStats={oyayStats}
+          romanceopolyStats={romanceopolyStats}
+          probablyReadingStats={probablyReadingStats}
+          cosyWhimsathonStats={cosyWhimsathonStats}
+          readYourBookshelfStats={readYourBookshelfStats}
+          journeyThroughTimeStats={journeyThroughTimeStats}
+          onUpdateCharacter={updateCharacterProfile}
+          onJumpToTab={(tabId) => setActiveTab(tabId)}
         />
       )}
 
@@ -271,6 +296,16 @@ export default function Dashboard() {
           onAssignClick={(source) => setSlotModal({ open: true, mode: 'assign-party', source })}
           onClearSlot={(monthId, side) => assignJourneyThroughTimeSlot(monthId, side, null)}
           onToggleBookStatus={toggleBookStatus}
+        />
+      )}
+
+      {matchModal.open && (
+        <MatchBookEverywhereModal
+          initialBookId={matchModal.bookId}
+          ledger={ledger}
+          romanceopolySpaces={romanceopolySpaces}
+          onTogglePrompt={toggleBookPromptAssignment}
+          onClose={() => setMatchModal({ open: false, bookId: null })}
         />
       )}
 

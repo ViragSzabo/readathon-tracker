@@ -6,6 +6,7 @@ import {
   PROBABLY_READING_CHAPTERS,
   createDefaultPartyState
 } from '../data/partyChallengesData';
+import { createDefaultCharacters } from '../data/characterDefaults';
 import {
   calculateOyayStats,
   calculateRomanceopolyStats,
@@ -27,8 +28,19 @@ const getListKey = (section) =>
 
 function hydrateLedgerState(parsed) {
   const defaults = createDefaultPartyState();
+  const defaultChars = createDefaultCharacters(parsed.oyay?.travelerName);
+
+  const mergedCharacters = {};
+  Object.keys(defaultChars).forEach((key) => {
+    mergedCharacters[key] = {
+      ...defaultChars[key],
+      ...(parsed.characters?.[key] || {})
+    };
+  });
+
   return {
     ...parsed,
+    characters: mergedCharacters,
     probablyReading: {
       slots: {
         ...defaults.probablyReading.slots,
@@ -170,6 +182,32 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     [ledger, romanceopolySpaces]
   );
 
+  // ==========================================================================
+  // CHARACTER SHEET UPDATES
+  // ==========================================================================
+
+  const updateCharacterProfile = (realmKey, patch) => {
+    setLedger((prev) => ({
+      ...prev,
+      oyay:
+        realmKey === 'oyay' && patch.name
+          ? { ...prev.oyay, travelerName: patch.name }
+          : prev.oyay,
+      characters: {
+        ...prev.characters,
+        [realmKey]: {
+          ...prev.characters[realmKey],
+          ...patch
+        }
+      }
+    }));
+    showToast('Updated Character Sheet!', 'emerald');
+  };
+
+  // ==========================================================================
+  // BOOK & QUEST HANDLERS
+  // ==========================================================================
+
   const toggleBookStatus = (bookId) => {
     const book = ledger.books[bookId];
     if (!book) return;
@@ -193,6 +231,18 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
         'gold'
       );
     }
+  };
+
+  const updateBookShelfOutcome = (bookId, shelfOutcome) => {
+    const book = ledger.books[bookId];
+    if (!book) return;
+    setLedger((prev) => ({
+      ...prev,
+      books: {
+        ...prev.books,
+        [bookId]: { ...book, shelfOutcome }
+      }
+    }));
   };
 
   const setOyayQuestBook = (volumeId, chapterId, section, questId, bookId) => {
@@ -335,17 +385,14 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
       ...prev,
       romanceopoly: applyRomanceopolyAssignment(prev.romanceopoly, target, bookId)
     }));
-    if (ledger.books[bookId]?.status === 'completed') triggerCelebration();
-    showToast(`Assigned "${ledger.books[bookId]?.title}" to Romanceopoly 2027!`, 'emerald');
+    if (bookId && ledger.books[bookId]?.status === 'completed') triggerCelebration();
+    if (bookId) {
+      showToast(`Assigned "${ledger.books[bookId]?.title}" to Romanceopoly 2027!`, 'emerald');
+    }
   };
-
-  // ==========================================================================
-  // NEW: 4 PARTY CHALLENGES ASSIGNMENT HANDLERS
-  // ==========================================================================
 
   const assignProbablyReadingSlot = (chapterId, promptId, bookId) => {
     if (bookId) {
-      // Enforce Michaela's rule: "a book may not be used more than once in a single chapter"
       const chapter = PROBABLY_READING_CHAPTERS.find((c) => c.id === chapterId);
       const slots = ledger.probablyReading?.slots || {};
       const alreadyInChapter = chapter?.prompts.some(
@@ -359,7 +406,6 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
         return false;
       }
 
-      // Check if this book is already used in another chapter (uses a Book Pass)
       const alreadyUsedCount = Object.entries(slots).filter(
         ([pId, bId]) => pId !== promptId && bId === bookId
       ).length;
@@ -400,7 +446,6 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
   };
 
   const assignCosyWhimsathonSlot = (monthId, pathKey, bookId) => {
-    // pathKey: 'pathABookId' | 'pathBBookId'
     setLedger((prev) => ({
       ...prev,
       cosyWhimsathon: {
@@ -454,7 +499,6 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
   };
 
   const assignJourneyThroughTimeSlot = (monthId, side, bookId) => {
-    // side: 'this' | 'that'
     const field = side === 'this' ? 'thisBookId' : 'thatBookId';
     setLedger((prev) => ({
       ...prev,
@@ -506,6 +550,61 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
   };
 
   // ==========================================================================
+  // UNIFIED "MATCH THIS BOOK EVERYWHERE" TOGGLE
+  // ==========================================================================
+
+  const toggleBookPromptAssignment = (bookId, target) => {
+    if (!bookId || !target) return;
+
+    if (target.challenge === 'oyay') {
+      const { volumeId, chapterId, section, questId, currentBookId } = target;
+      const nextBookId = currentBookId === bookId ? null : bookId;
+      setOyayQuestBook(volumeId, chapterId, section, questId, nextBookId);
+      showToast(
+        nextBookId
+          ? `Matched "${ledger.books[bookId]?.title}" to OYAY!`
+          : 'Unmatched from OYAY quest.',
+        nextBookId ? 'emerald' : 'gold'
+      );
+      return;
+    }
+
+    if (target.challenge === 'romanceopoly') {
+      const nextBookId = target.currentBookId === bookId ? null : bookId;
+      assignRomanceopolySlot(target, nextBookId);
+      if (!nextBookId) showToast('Unmatched from Romanceopoly 2027.', 'gold');
+      return;
+    }
+
+    if (target.challenge === 'probablyReading') {
+      const nextBookId = target.currentBookId === bookId ? null : bookId;
+      assignProbablyReadingSlot(target.chapterId, target.promptId, nextBookId);
+      if (!nextBookId) showToast('Unmatched from Probably Reading.', 'gold');
+      return;
+    }
+
+    if (target.challenge === 'cosyWhimsathon') {
+      const nextBookId = target.currentBookId === bookId ? null : bookId;
+      assignCosyWhimsathonSlot(target.monthId, target.pathKey, nextBookId);
+      if (!nextBookId) showToast('Unmatched from A Cosy Whimsathon.', 'gold');
+      return;
+    }
+
+    if (target.challenge === 'readYourBookshelf') {
+      const nextBookId = target.currentBookId === bookId ? null : bookId;
+      assignReadYourBookshelfSlot(target.promptId, nextBookId);
+      if (!nextBookId) showToast('Unmatched from Read Your Bookshelf.', 'gold');
+      return;
+    }
+
+    if (target.challenge === 'journeyThroughTime') {
+      const nextBookId = target.currentBookId === bookId ? null : bookId;
+      assignJourneyThroughTimeSlot(target.monthId, target.side, nextBookId);
+      if (!nextBookId) showToast('Unmatched from Journey Through Time.', 'gold');
+    }
+  };
+
+  // ==========================================================================
   // SAVE / DELETE / BACKUP BOOK HANDLERS
   // ==========================================================================
 
@@ -514,6 +613,7 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     const savedBook = {
       ...bookPayload,
       id,
+      shelfOutcome: bookPayload.shelfOutcome || 'undecided',
       color:
         bookPayload.color ||
         SPINE_PALETTE[Object.keys(ledger.books).length % SPINE_PALETTE.length]
@@ -837,7 +937,9 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     readYourBookshelfStats,
     journeyThroughTimeStats,
     bookAssignmentsMap,
+    updateCharacterProfile,
     toggleBookStatus,
+    updateBookShelfOutcome,
     setOyayQuestBook,
     moveOrSwapOyayBooks,
     updateOyayQuestMeta,
@@ -848,6 +950,7 @@ export function useLedgerActions({ showToast, triggerCelebration }) {
     assignJourneyThroughTimeSlot,
     setJourneyTimeChoice,
     assignPartySlotFromModal,
+    toggleBookPromptAssignment,
     handleSaveBook,
     handleDeleteBook,
     addCustomQuest,
