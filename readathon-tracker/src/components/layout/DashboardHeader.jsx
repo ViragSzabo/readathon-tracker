@@ -3,6 +3,7 @@ import {
   BookMarked,
   Castle,
   Coffee,
+  Compass,
   Dices,
   Download,
   Feather,
@@ -37,6 +38,13 @@ export default function DashboardHeader({
   const fileInputRef = useRef(null);
 
   const primaryTabs = [
+    {
+      id: 'home',
+      label: 'Overview',
+      detail: 'Command Center',
+      icon: Compass,
+      badge: '6 Realms'
+    },
     {
       id: 'oyay',
       label: 'Once Upon A Year',
@@ -99,7 +107,10 @@ export default function DashboardHeader({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Title & Crest */}
-          <div className="flex items-center gap-3">
+          <div
+            onClick={() => setActiveTab('home')}
+            className="flex items-center gap-3 cursor-pointer"
+          >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/50 bg-[#1E3A2F] text-[#E6B84C] shadow-inner">
               <Feather className="h-5 w-5" />
             </div>
@@ -182,7 +193,7 @@ export default function DashboardHeader({
           </div>
         </div>
 
-        {/* Row 1: Core Realms, Master Bookshelf & Characters */}
+        {/* Row 1: Overview, Core Realms, Master Bookshelf & Characters */}
         <nav aria-label="Core dashboard sections" className="space-y-2 pb-2.5 pt-0.5">
           <div className="flex gap-2 overflow-x-auto">
             {primaryTabs.map((tab) => {
@@ -195,7 +206,7 @@ export default function DashboardHeader({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex min-w-[185px] flex-1 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left transition-all ${
+                  className={`flex min-w-[165px] flex-1 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left transition-all ${
                     active
                       ? 'bg-[#1E3A2F] text-[#FFFDF9] shadow-sm ring-1 ring-[#C59B27]/50'
                       : 'border border-[#E6DCCB] bg-[#FAF6F0] text-[#5C4D43] hover:border-[#C59B27] hover:text-[#2A211C]'

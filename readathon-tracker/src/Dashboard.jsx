@@ -9,6 +9,7 @@ import CustomQuestModal from './components/modals/CustomQuestModal';
 import NewChapterModal from './components/modals/NewChapterModal';
 import ResetConfirmModal from './components/modals/ResetConfirmModal';
 import MatchBookEverywhereModal from './components/modals/MatchBookEverywhereModal';
+import HomeOverviewSection from './components/sections/HomeOverviewSection';
 import OyaySection from './components/sections/OyaySection';
 import RomanceopolySection from './components/sections/RomanceopolySection';
 import BookshelfSection from './components/sections/BookshelfSection';
@@ -71,8 +72,8 @@ export default function Dashboard() {
     handleConfirmReset
   } = useLedgerActions({ showToast, triggerCelebration });
 
-  // Navigation & Section UI State
-  const [activeTab, setActiveTab] = useState('oyay');
+  // Navigation & Section UI State (defaults to 'home' Overview!)
+  const [activeTab, setActiveTab] = useState('home');
   const [activeVolumeId, setActiveVolumeId] = useState('vol-1');
   const [chapterFilter, setChapterFilter] = useState('all');
   const [expandedBonusChapters, setExpandedBonusChapters] = useState({});
@@ -161,6 +162,26 @@ export default function Dashboard() {
         onImportJson={handleImportJson}
         onOpenReset={() => setResetModalOpen(true)}
       />
+
+      {activeTab === 'home' && (
+        <HomeOverviewSection
+          ledger={ledger}
+          oyayStats={oyayStats}
+          romanceopolyStats={romanceopolyStats}
+          probablyReadingStats={probablyReadingStats}
+          cosyWhimsathonStats={cosyWhimsathonStats}
+          readYourBookshelfStats={readYourBookshelfStats}
+          journeyThroughTimeStats={journeyThroughTimeStats}
+          bookAssignmentsMap={bookAssignmentsMap}
+          onNavigateTab={(tabId) => setActiveTab(tabId)}
+          onToggleBookStatus={toggleBookStatus}
+          onOpenAddBook={() => setBookModal({ open: true, book: null, presetTarget: null })}
+          onOpenMatchEverywhere={(bookId) => setMatchModal({ open: true, bookId })}
+          onOpenDice={() =>
+            setDiceModal({ open: true, sides: 6, context: 'general', targetQuest: null })
+          }
+        />
+      )}
 
       {activeTab === 'oyay' && (
         <OyaySection
