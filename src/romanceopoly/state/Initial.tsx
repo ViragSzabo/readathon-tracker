@@ -202,26 +202,45 @@ export function createInitialState() {
         },
         {
           id: 'vol-2',
-          title: 'Volume 2: The Next Journey',
-          subtitle: 'Chart new chapters, custom quests & bonus realms.',
+          title: 'Volume II: Bellwick Library',
+          subtitle: 'Uncover the mystery at Bellwick, one chapter at a time.',
+          prologueTitle: 'The Volume Begins — Bellwick Library',
+          prologue: `The Volume Begins
+A new year opens on the mystery of Bellwick Library, where the Librarian is frozen in place and the Travelers are asked to discover what happened.
+
+Prologue: Bellwick Library
+After a storm, the library is silent, its doors shut and its shelves in disarray. Villagers report a motionless Librarian and a fleeting figure among the stacks; fear leads them to abandon the place.
+
+A Letter from Rowan Valeheart
+Rowan reports that Bellwick has failed to answer a book request and sends the Travelers to investigate, entering through a window if necessary.`,
           chapters: [
             {
               id: 'vol2-ch1',
               number: 1,
-              title: 'Chapter 1: Beyond the Horizon',
-              season: 'New Chapter',
-              icon: '🧭',
+              title: 'Chapter One: Sweetbriar Stacks',
+              season: 'January to March',
+              subtitle: 'Romantics Wing',
+              icon: '🌹',
               accent: '#C59B27',
+              lore: `Travelers climb through a rain-swollen window into Bellwick Library, finding its shelves overturned and its Librarian motionless. In the Romantics Wing, wild roses cover the stacks while a piano repeats the same unfinished melody.
+
+A translucent figure, later called Beloved, tends to a page. Her dress is made of handwritten strips repeating “my beloved,” yet she cannot remember her own name.
+
+Between the Lines, Travelers search for books that echo the mystery: ways in, missing information, correspondence, matching initials, and stories rooted in one setting. Further into the wing, rose-thorn notes point toward books that are well-loved, oddly paginated, short enough for one sitting, or unexpectedly affecting.`,
               coreQuests: [
-                { id: 'v2-c1-core-1', prompt: 'A book that continues a series you started in Volume 1.', points: 5, bookId: null },
-                { id: 'v2-c1-core-2', prompt: 'A book set in a library, archive, or university.', points: 5, bookId: null },
-                { id: 'v2-c1-core-3', prompt: 'A book chosen by rolling the Fate Dice.', points: 5, bookId: null }
+                { id: 'v2-c1-core-1', prompt: 'Point of Entry: Read a book with a door or window on the cover or in the title.', points: 5, bookId: null },
+                { id: 'v2-c1-core-2', prompt: 'The Missing Piece: Read a book where a character is missing an important piece of information.', points: 5, bookId: null },
+                { id: 'v2-c1-core-3', prompt: 'Return to Sender: Read a book with handwriting, a letter, or correspondence featured on the cover, or as a meaningful part of the story.', points: 5, bookId: null },
+                { id: 'v2-c1-core-4', prompt: 'Matching Letters: Read a book by an author whose first or last name starts with the same letter as yours.', points: 5, bookId: null },
+                { id: 'v2-c1-core-5', prompt: 'A Single Setting: Read a book that takes place almost entirely (roughly 80% or more) in one setting.', points: 5, bookId: null }
               ],
               companionQuests: [
-                { id: 'v2-c1-comp-1', prompt: 'A buddy read with fellow Village Readers or Spurriers.', tokens: 3, bookId: null },
-                { id: 'v2-c1-comp-2', prompt: 'A book in a language you are learning or love.', tokens: 3, bookId: null }
+                { id: 'v2-c1-comp-1', prompt: 'Well-Loved: Read a secondhand or borrowed book.', tokens: 3, bookId: null },
+                { id: 'v2-c1-comp-2', prompt: 'Odd One Out: Read a book with an odd number of pages (go by the last numbered page in your edition).', tokens: 3, bookId: null },
+                { id: 'v2-c1-comp-3', prompt: 'One Sitting: Read a book short enough to finish in a single sitting.', tokens: 3, bookId: null },
+                { id: 'v2-c1-comp-4', prompt: "More Than You Bargained For: Read a book that caused a reaction you weren't prepared for.", tokens: 3, bookId: null }
               ],
-              bonusTitle: 'Volume 2 Side Chronicles',
+              bonusTitle: 'Small Kindnesses',
               bonusQuests: []
             }
           ]

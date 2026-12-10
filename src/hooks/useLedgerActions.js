@@ -26,6 +26,49 @@ const getListKey = (section) =>
     ? 'companionQuests'
     : 'bonusQuests';
 
+function migrateOyayVolumeTwo(oyay) {
+  const volume = oyay.volumes.find((item) => item.id === 'vol-2');
+  const chapter = volume?.chapters.find(
+    (item) => item.id === 'vol2-ch1' && item.title === 'Chapter 1: Beyond the Horizon'
+  );
+  if (!chapter) return oyay;
+
+  const updatedVolume = createInitialState().oyay.volumes.find((item) => item.id === 'vol-2');
+  const updatedChapter = updatedVolume.chapters.find((item) => item.id === 'vol2-ch1');
+  const customQuests = (key) => (chapter[key] || []).filter((quest) => quest.id.startsWith('custom-'));
+
+  return {
+    ...oyay,
+    volumes: oyay.volumes.map((item) =>
+      item.id !== 'vol-2'
+        ? item
+        : {
+            ...item,
+            title: updatedVolume.title,
+            subtitle: updatedVolume.subtitle,
+            prologueTitle: updatedVolume.prologueTitle,
+            prologue: updatedVolume.prologue,
+            chapters: item.chapters.map((itemChapter) =>
+              itemChapter.id !== 'vol2-ch1'
+                ? itemChapter
+                : {
+                    ...updatedChapter,
+                    coreQuests: [...updatedChapter.coreQuests, ...customQuests('coreQuests')],
+                    companionQuests: [
+                      ...updatedChapter.companionQuests,
+                      ...customQuests('companionQuests')
+                    ],
+                    bonusQuests: [
+                      ...updatedChapter.bonusQuests,
+                      ...customQuests('bonusQuests')
+                    ]
+                  }
+            )
+          }
+    )
+  };
+}
+
 function hydrateLedgerState(parsed) {
   const defaults = createDefaultPartyState();
   const defaultChars = createDefaultCharacters(parsed.oyay?.travelerName);
@@ -40,6 +83,7 @@ function hydrateLedgerState(parsed) {
 
   return {
     ...parsed,
+    oyay: migrateOyayVolumeTwo(parsed.oyay),
     characters: mergedCharacters,
     probablyReading: {
       slots: {
