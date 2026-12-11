@@ -3,8 +3,8 @@ import { ROMANCEOPOLY_DEPARTMENTS } from '../romanceopoly/config/department';
 
 export function buildRomanceopolyBoard(romanceopolyState) {
   const { major, minor, spaceData } = romanceopolyState;
-  const majorDept = ROMANCEOPOLY_DEPARTMENTS[major] || ROMANCEOPOLY_DEPARTMENTS['Fantasy Theory'];
-  const minorDept = ROMANCEOPOLY_DEPARTMENTS[minor] || ROMANCEOPOLY_DEPARTMENTS['Romantic Arts'];
+  const majorDept = ROMANCEOPOLY_DEPARTMENTS[major] || ROMANCEOPOLY_DEPARTMENTS['Ruinous Arts'];
+  const minorDept = ROMANCEOPOLY_DEPARTMENTS[minor] || ROMANCEOPOLY_DEPARTMENTS['Current Affairs'];
 
   const remainingDeptKeys = Object.keys(ROMANCEOPOLY_DEPARTMENTS).filter(
     (k) => k !== major && k !== minor
@@ -49,7 +49,7 @@ export function buildRomanceopolyBoard(romanceopolyState) {
       index: spaceIdx,
       id: `space-${spaceIdx}`,
       code: `MAJ ${301 + idx}`,
-      landmark: `${majorDept.name} I${'V'.repeat(idx === 3 ? 1 : 0)}${idx === 4 ? 'V' : idx < 3 ? 'I'.repeat(idx) : ''}`.replace('IIV', 'IV'),
+      landmark: majorDept.landmarks[idx],
       category: 'Major Classes',
       department: majorDept.name,
       icon: majorDept.icon,
@@ -64,12 +64,11 @@ export function buildRomanceopolyBoard(romanceopolyState) {
   minorDept.prompts.forEach((p, idx) => {
     const spaceIdx = 10 + idx;
     const saved = spaceData[spaceIdx] || {};
-    const numerals = ['I', 'II', 'III', 'IV', 'V'];
     spaces.push({
       index: spaceIdx,
       id: `space-${spaceIdx}`,
       code: `MIN ${201 + idx}`,
-      landmark: `${minorDept.name} ${numerals[idx]}`,
+      landmark: minorDept.landmarks[idx],
       category: 'Minor Classes',
       department: minorDept.name,
       icon: minorDept.icon,

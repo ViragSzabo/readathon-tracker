@@ -72,6 +72,59 @@ function migrateOyayVolumeTwo(oyay) {
 function hydrateLedgerState(parsed) {
   const defaults = createDefaultPartyState();
   const defaultChars = createDefaultCharacters(parsed.oyay?.travelerName);
+  const defaultRomanceopoly = createInitialState().romanceopoly;
+
+  const departmentMigration = {
+    'Fantasy Theory': 'Ruinous Arts',
+    'Romantic Arts': 'Current Affairs',
+    'Historical Studies': 'Unnatural Sciences',
+    'Dark Psychology': 'Applied Mythology',
+    'Paranormal Studies': 'Applied Mythology'
+  };
+
+  const savedRomanceopoly = parsed.romanceopoly || {};
+  const validDepartments = [
+    'Applied Mythology',
+    'Ruinous Arts',
+    'Unnatural Sciences',
+    'Current Affairs',
+    'Special Collections'
+  ];
+  const migrateDepartment = (name, fallback) =>
+    departmentMigration[name] || (validDepartments.includes(name) ? name : fallback);
+
+  const migrateNamedGroups = (savedGroups, defaultGroups) =>
+    defaultGroups.map((defaultGroup, groupIdx) => {
+      const savedGroup = (savedGroups || []).find((item) => item.id === defaultGroup.id)
+        || (savedGroups || [])[groupIdx];
+      return {
+        ...defaultGroup,
+        prompts: defaultGroup.prompts.map((defaultPrompt, promptIdx) => ({
+          ...defaultPrompt,
+          bookId: savedGroup?.prompts?.[promptIdx]?.bookId || null
+        }))
+      };
+    });
+
+  const romanceopoly = {
+    ...defaultRomanceopoly,
+    ...savedRomanceopoly,
+    major: migrateDepartment(
+      savedRomanceopoly.major,
+      defaultRomanceopoly.major
+    ),
+    minor: migrateDepartment(
+      savedRomanceopoly.minor,
+      defaultRomanceopoly.minor
+    ),
+    clubs: migrateNamedGroups(savedRomanceopoly.clubs, defaultRomanceopoly.clubs),
+    events: migrateNamedGroups(savedRomanceopoly.events, defaultRomanceopoly.events),
+    monthlyStudy: defaultRomanceopoly.monthlyStudy.map((defaultMonth, idx) => ({
+      ...defaultMonth,
+      bookId: savedRomanceopoly.monthlyStudy?.[idx]?.bookId || null
+    })),
+    spaceData: savedRomanceopoly.spaceData || {}
+  };
 
   const mergedCharacters = {};
   Object.keys(defaultChars).forEach((key) => {
@@ -83,6 +136,7 @@ function hydrateLedgerState(parsed) {
 
   return {
     ...parsed,
+    romanceopoly,
     oyay: migrateOyayVolumeTwo(parsed.oyay),
     characters: mergedCharacters,
     probablyReading: {

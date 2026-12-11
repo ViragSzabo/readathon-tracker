@@ -1,4 +1,3 @@
-import { MONTHS_2027 } from "../calendar/month";
 import { INITIAL_CLUBS } from "../config/club";
 import { INITIAL_EVENTS } from "../config/event";
 
@@ -248,19 +247,27 @@ Between the Lines, Travelers search for books that echo the mystery: ways in, mi
       ]
     },
     romanceopoly: {
-      major: 'Fantasy Theory',
-      minor: 'Romantic Arts',
+      major: 'Ruinous Arts',
+      minor: 'Current Affairs',
       pawnPosition: 0,
       pawnEmoji: '🎓',
       spaceData: {},
       clubs: INITIAL_CLUBS,
       events: INITIAL_EVENTS,
-      monthlyStudy: MONTHS_2027.map((month, idx) => ({
-        id: `study-${idx}`,
-        month,
-        prompt: `${month} Study Session`,
-        bookId: null
-      }))
+      monthlyStudy: [
+        { id: 'study-1', month: 'January', prompt: 'Read a slow burn romance.', bookId: null },
+        { id: 'study-2', month: 'February', prompt: 'Read a friends to lovers romance.', bookId: null },
+        { id: 'study-3', month: 'March', prompt: 'Read a grumpy/sunshine romance.', bookId: null },
+        { id: 'study-4', month: 'April', prompt: 'Read a forbidden romance (best friend\'s sibling, rival families, or anyone off-limits).', bookId: null },
+        { id: 'study-5', month: 'May', prompt: "Read a romance that's been adapted for film or TV.", bookId: null },
+        { id: 'study-6', month: 'June', prompt: 'Read a queer romance.', bookId: null },
+        { id: 'study-7', month: 'July', prompt: 'Read a vacation or adventure romance.', bookId: null },
+        { id: 'study-8', month: 'August', prompt: 'Read a why choose romance.', bookId: null },
+        { id: 'study-9', month: 'September', prompt: 'Read a romance set at a school, college or academy.', bookId: null },
+        { id: 'study-10', month: 'October', prompt: 'Read a vampire romance.', bookId: null },
+        { id: 'study-11', month: 'November', prompt: 'Read a neighbors or roommates romance.', bookId: null },
+        { id: 'study-12', month: 'December', prompt: 'Read a romance that started as fanfic.', bookId: null }
+      ]
     }
   };
 }

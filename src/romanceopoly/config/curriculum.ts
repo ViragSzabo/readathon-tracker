@@ -2,41 +2,41 @@ export const CORE_CURRICULUM_SPACES = [
   {
     id: 'rom-core-1',
     code: 'CORE 101',
-    landmark: 'Romance Hall',
+    landmark: 'Welcome Center',
     category: 'Core Curriculum',
     accent: '#8B3A4A',
-    defaultPrompt: 'A romance featuring a trope you never get tired of.'
+    defaultPrompt: "Read a romance by an author you've never read."
   },
   {
     id: 'rom-core-2',
     code: 'CORE 102',
-    landmark: 'Compass Wing',
+    landmark: 'Class of 2027',
     category: 'Core Curriculum',
-    accent: '#1E3A2F',
-    defaultPrompt: 'A romance set in a travel destination you dream of visiting.'
+    accent: '#C59B27',
+    defaultPrompt: 'Read a romance published in 2027.'
   },
   {
     id: 'rom-core-3',
     code: 'CORE 103',
-    landmark: 'The Commons',
+    landmark: 'Peer Advising',
     category: 'Core Curriculum',
-    accent: '#C59B27',
-    defaultPrompt: 'A romance recommended by a friend, book club, or fellow student.'
+    accent: '#1E3A2F',
+    defaultPrompt: 'Read a romance recommended to you by another reader.'
   },
   {
     id: 'rom-core-4',
     code: 'CORE 104',
-    landmark: "Registrar's Office",
+    landmark: 'Unfinished Wing',
     category: 'Core Curriculum',
     accent: '#7C5229',
-    defaultPrompt: 'A backlist romance from your TBR that has been waiting the longest.'
+    defaultPrompt: 'Read the next book in a series you started and abandoned.'
   },
   {
     id: 'rom-core-5',
     code: 'CORE 105',
-    landmark: 'Crying Room',
+    landmark: 'Lost & Found',
     category: 'Core Curriculum',
     accent: '#5B2C4A',
-    defaultPrompt: 'An emotional, angsty romance guaranteed to tug at your heartstrings.'
+    defaultPrompt: "Read a romance you've owned for over a year and never opened."
   }
 ];

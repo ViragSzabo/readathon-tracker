@@ -1,54 +1,54 @@
 export const INITIAL_CLUBS = [
   {
-    id: 'club-hearts-spoons',
-    name: 'Hearts & Spoons',
-    icon: '🧁',
-    color: '#8B3A4A',
-    description: 'Culinary arts, cozy bakeries, tea parlors & comforting domesticity.',
-    prompts: [
-      { id: 'hs-1', text: 'A romance featuring a baker, chef, café, or restaurant.', bookId: null },
-      { id: 'hs-2', text: 'A comfort read that feels like a warm cup of tea.', bookId: null },
-      { id: 'hs-3', text: 'A romance with food, pastries, or drinks on the cover.', bookId: null },
-      { id: 'hs-4', text: 'A domestic slice-of-life or found-family romance.', bookId: null }
-    ]
-  },
-  {
-    id: 'club-nightshade',
-    name: 'Nightshade Society',
-    icon: '🥀',
+    id: 'club-grave-diggers',
+    name: 'Grave Diggers',
+    icon: '🪦',
     color: '#5B2C4A',
-    description: 'After-hours intrigue, villain romance, mysteries & gothic shadows.',
+    description: 'Dark romance, dangerous love interests & forbidden shadows.',
     prompts: [
-      { id: 'ns-1', text: 'A romantic suspense, thriller, or murder mystery.', bookId: null },
-      { id: 'ns-2', text: 'A villain gets the love interest (or morally grey couple).', bookId: null },
-      { id: 'ns-3', text: 'A book with a dark, moody, or black-and-gold cover.', bookId: null },
-      { id: 'ns-4', text: 'A romance involving revenge, heist, or secret society.', bookId: null }
+      { id: 'gd-1', text: 'Read a horror or slasher romance, or one where the love interest is a serial killer.', bookId: null },
+      { id: 'gd-2', text: 'Read a mafia, cartel, or crime family romance.', bookId: null },
+      { id: 'gd-3', text: 'Read a romance with obsession or a stalker love interest.', bookId: null },
+      { id: 'gd-4', text: 'Read a captive or kidnapping romance.', bookId: null }
     ]
   },
   {
-    id: 'club-secret-stacks',
-    name: 'Secret Stacks',
-    icon: '📚',
-    color: '#1E3A2F',
-    description: 'Academic rivals, rare manuscripts, libraries & bookish protagonists.',
+    id: 'club-stargazers',
+    name: 'Stargazers',
+    icon: '🚀',
+    color: '#2B3A55',
+    description: 'Space operas, cyborgs & love at the end of the world.',
     prompts: [
-      { id: 'ss-1', text: 'A romance featuring a librarian, bookseller, writer, or scholar.', bookId: null },
-      { id: 'ss-2', text: 'Academic rivals-to-lovers or university/boarding school setting.', bookId: null },
-      { id: 'ss-3', text: 'A story where books, letters, or stories bring the couple together.', bookId: null },
-      { id: 'ss-4', text: 'A translated romance or classic love story.', bookId: null }
+      { id: 'sg-1', text: 'Read a space opera romance or one set in space or on another planet.', bookId: null },
+      { id: 'sg-2', text: 'Read a romance with a cyborg.', bookId: null },
+      { id: 'sg-3', text: 'Read a dystopian or post-apocalyptic romance.', bookId: null },
+      { id: 'sg-4', text: 'Read a sci-fi romance where a main character is pulled from Earth to another world (abduction, portal, or crash landing).', bookId: null }
     ]
   },
   {
-    id: 'club-theta',
-    name: 'Theta Tau Theta',
-    icon: '✨',
-    color: '#C59B27',
-    description: 'High-energy banter, bingeable series & iconic romance tropes.',
+    id: 'club-tea-society',
+    name: 'Tea Society',
+    icon: '🍵',
+    color: '#8B6F47',
+    description: 'Low stakes, warm drinks & cozy comfort reads.',
     prompts: [
-      { id: 'ttt-1', text: 'A romance with witty banter that made you laugh out loud.', bookId: null },
-      { id: 'ttt-2', text: 'First or next book in a beloved romance series.', bookId: null },
-      { id: 'ttt-3', text: 'A sports, music, or celebrity spotlight romance.', bookId: null },
-      { id: 'ttt-4', text: 'A graphic novel, manga, or webtoon romance.', bookId: null }
+      { id: 'ts-1', text: 'Read a low-angst or closed-door romance.', bookId: null },
+      { id: 'ts-2', text: 'Read a romance set in a bookshop, bakery, or café.', bookId: null },
+      { id: 'ts-3', text: 'Read a romance where a main character knits, sews, quilts, or does another craft.', bookId: null },
+      { id: 'ts-4', text: 'Read a cozy fantasy or cozy paranormal romance.', bookId: null }
+    ]
+  },
+  {
+    id: 'club-zine',
+    name: 'Zine Club',
+    icon: '🎨',
+    color: '#C57B27',
+    description: 'Indie romance found through art, small presses & unconventional picks.',
+    prompts: [
+      { id: 'zc-1', text: 'Read an indie romance you bought because of its character art.', bookId: null },
+      { id: 'zc-2', text: 'Read a romance from a small or indie press.', bookId: null },
+      { id: 'zc-3', text: "Read an indie romance in a genre or trope you don't read often.", bookId: null },
+      { id: 'zc-4', text: 'Read an indie romance with more than one author.', bookId: null }
     ]
   }
 ];

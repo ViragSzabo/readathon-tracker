@@ -1,54 +1,54 @@
 export const INITIAL_EVENTS = [
   {
-    id: 'evt-frostbitten',
-    name: 'Frostbitten Trials',
-    season: 'Winter League',
+    id: 'evt-polar-plunge',
+    name: 'Polar Plunge',
+    season: 'Winter',
     icon: '❄️',
     color: '#2B547E',
     prompts: [
-      { id: 'ft-1', text: 'Snowed-in or cabin-in-the-woods forced proximity.', bookId: null },
-      { id: 'ft-2', text: 'A winter holiday, New Year, or icy kingdom romance.', bookId: null },
-      { id: 'ft-3', text: 'An ice-queen or stoic hero melting for their love interest.', bookId: null },
-      { id: 'ft-4', text: 'A book with blue, silver, or white winter tones on the cover.', bookId: null }
+      { id: 'pp-1', text: 'Read a romance set in winter or somewhere cold.', bookId: null },
+      { id: 'pp-2', text: 'Read a romance where the leads are stuck together (snowed in, only one bed, stranded).', bookId: null },
+      { id: 'pp-3', text: 'Read a romance with a snowy, icy, or wintry cover.', bookId: null },
+      { id: 'pp-4', text: 'Read a romance over 500 pages.', bookId: null }
     ]
   },
   {
-    id: 'evt-bloom-brawl',
-    name: 'Bloom & Brawl Games',
-    season: 'Spring League',
+    id: 'evt-picnic-games',
+    name: 'Picnic Games',
+    season: 'Spring',
     icon: '🌸',
     color: '#2E6F40',
     prompts: [
-      { id: 'bb-1', text: 'A rivalry, tournament, or competition between love interests.', bookId: null },
-      { id: 'bb-2', text: 'A romance featuring gardens, florists, or spring renewal.', bookId: null },
-      { id: 'bb-3', text: 'A fresh-start romance in a brand-new town or job.', bookId: null },
-      { id: 'bb-4', text: 'A pastel or floral-covered romance.', bookId: null }
+      { id: 'pg-1', text: 'Read a fake dating romance.', bookId: null },
+      { id: 'pg-2', text: 'Read a romance with a garden, farm, or flower shop.', bookId: null },
+      { id: 'pg-3', text: 'Read a romance with more than two POVs or a dual timeline.', bookId: null },
+      { id: 'pg-4', text: 'Read a romantic comedy.', bookId: null }
     ]
   },
   {
-    id: 'evt-heatwave',
-    name: 'Heatwave Cup',
-    season: 'Summer League',
+    id: 'evt-summer-regatta',
+    name: 'Summer Regatta',
+    season: 'Summer',
     icon: '☀️',
     color: '#C57B27',
     prompts: [
-      { id: 'hw-1', text: 'A coastal, island, or summer vacation fling turned real.', bookId: null },
-      { id: 'hw-2', text: 'A road trip or sun-drenched travel romance.', bookId: null },
-      { id: 'hw-3', text: 'A fast-paced beach read finished in under 48 hours.', bookId: null },
-      { id: 'hw-4', text: 'A book with warm gold, orange, or sunset hues on the cover.', bookId: null }
+      { id: 'sr-1', text: 'Read a romance set on a boat, a beach, or an island.', bookId: null },
+      { id: 'sr-2', text: 'Read a bodyguard or protector romance.', bookId: null },
+      { id: 'sr-3', text: 'Read a romance with a storm, hurricane, or extreme weather.', bookId: null },
+      { id: 'sr-4', text: 'Read a romantic suspense, heist, or thriller romance.', bookId: null }
     ]
   },
   {
-    id: 'evt-final-frenzy',
-    name: 'Final Frenzy Cup',
-    season: 'Autumn League',
+    id: 'evt-rivalry-week',
+    name: 'Rivalry Week',
+    season: 'Fall',
     icon: '🍂',
     color: '#8B3A4A',
     prompts: [
-      { id: 'ff-1', text: 'A cozy autumn, harvest festival, or sweater-weather romance.', bookId: null },
-      { id: 'ff-2', text: 'A spooky-season paranormal or witchy romance.', bookId: null },
-      { id: 'ff-3', text: 'A chunky 400+ page romance to finish the year strong.', bookId: null },
-      { id: 'ff-4', text: 'A 5-star prediction or anticipated 2027 release.', bookId: null }
+      { id: 'rw-1', text: 'Read rivals or enemies to lovers romance.', bookId: null },
+      { id: 'rw-2', text: 'Read a romance with a secret identity or a masked character.', bookId: null },
+      { id: 'rw-3', text: 'Read a gothic romance or one with a haunted house.', bookId: null },
+      { id: 'rw-4', text: 'Read a holiday romance.', bookId: null }
     ]
   }
 ];
